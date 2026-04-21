@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <title>ILIAS Content Filler</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="popup-header">
+    <span class="popup-title">✏️ ILIAS Content Filler</span>
+    <span class="popup-version">v1.2</span>
+  </div>
+
+  <!-- Tab-Leiste -->
+  <div class="popup-tabs">
+    <button class="popup-tab active" data-tab="einstellungen">⚙️ Einstellungen</button>
+    <button class="popup-tab" data-tab="kontext">📚 Kontext</button>
+    <button class="popup-tab" data-tab="review">🔍 Code Review</button>
+  </div>
+
+  <!-- Tab: Einstellungen -->
+  <div class="popup-body popup-tab-panel active" id="panel-einstellungen">
+
+    <div class="field-group">
+      <label for="provider">KI-Anbieter</label>
+      <select id="provider" class="select-input">
+        <option value="kiconnect">🔵 KI:connect NRW (DSGVO-konform)</option>
+        <option value="groq">🟢 Groq — Llama 3.3 (kostenlos)</option>
+        <option value="mistral">⚪ Mistral AI</option>
+        <option value="openrouter">🟣 OpenRouter (viele Modelle)</option>
+        <option value="anthropic">🟠 Claude (Anthropic)</option>
+      </select>
+    </div>
+
+    <div id="provider-info" class="provider-info"></div>
+
+    <div class="field-group">
+      <label for="api-key">API Key</label>
+      <div class="input-row">
+        <input type="password" id="api-key" placeholder="API Key eingeben…" autocomplete="off">
+        <button id="toggle-key" title="Anzeigen/Verbergen">👁</button>
+      </div>
+      <a id="provider-link" href="#" target="_blank" class="field-link">🔑 Kostenlosen Key erstellen ↗</a>
+    </div>
+
+    <div class="field-group">
+      <label for="custom-model">
+        Modell <span class="label-optional">(optional — leer = Standard)</span>
+      </label>
+      <div class="input-row">
+        <input type="text" id="custom-model" class="text-input" placeholder="z.B. llama-3.3-70b-versatile">
+        <button id="btn-fetch-models" title="Verfügbare Modelle abrufen" style="display:none">🔍</button>
+      </div>
+      <span id="default-model-hint" class="field-hint"></span>
+      <div id="model-list" class="model-list" style="display:none"></div>
+    </div>
+
+    <div class="field-group">
+      <label>Sprache der KI-Inhalte</label>
+      <div class="toggle-row">
+        <label class="toggle-option"><input type="radio" name="language" value="de" checked> Deutsch</label>
+        <label class="toggle-option"><input type="radio" name="language" value="en"> English</label>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <label class="checkbox-label">
+        <input type="checkbox" id="auto-save">
+        <span>Automatisch speichern nach Einfügen</span>
+      </label>
+    </div>
+
+    <button id="btn-save" class="btn-primary">💾 Einstellungen speichern</button>
+    <div id="save-status" class="save-status"></div>
+
+    <div class="export-import-section">
+      <div class="section-label">🔑 Einstellungen sichern & wiederherstellen</div>
+      <div class="export-import-row">
+        <button id="btn-export" class="btn-secondary-sm">📋 Exportieren</button>
+        <button id="btn-import" class="btn-secondary-sm">📥 Importieren</button>
+      </div>
+      <textarea id="export-import-field" class="export-field"
+        placeholder="Hier erscheint dein Export-Code — oder füge einen Import-Code ein…"></textarea>
+    </div>
+
+    <div class="status-section">
+      <div class="status-row">
+        <span>API Key</span>
+        <span id="status-apikey" class="status-badge">–</span>
+      </div>
+      <div class="status-row">
+        <span>Anbieter</span>
+        <span id="status-provider" class="status-badge">–</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Tab: Kontext -->
+  <div class="popup-body popup-tab-panel" id="panel-kontext">
+
+    <div class="review-hint">
+      📚 <strong>Kurskontext für die KI:</strong> Lade Dokumente hoch oder gib Text ein,
+      der als Hintergrundwissen bei jeder KI-Generierung mitgeschickt wird.
+      So bleibt die KI fachlich und thematisch an deinem Material.
+    </div>
+
+    <div class="field-group">
+      <label for="kontext-datei">Dokument hinzufügen <span class="label-optional">(Word .docx oder Text .txt)</span></label>
+      <input type="file" id="kontext-datei" accept=".docx,.txt,.md" class="text-input">
+      <span class="field-hint">Vollständiger Text wird gespeichert (Gesamtlimit: 40.000 Zeichen).</span>
+    </div>
+
+    <div class="field-group">
+      <label for="kontext-manuell">Freier Kontext <span class="label-optional">(optional)</span></label>
+      <textarea id="kontext-manuell" class="review-textarea"
+        placeholder="Zum Beispiel: Vorlesungsgliederung, Kernbegriffe, fachliche Schwerpunkte…"></textarea>
+    </div>
+
+    <button id="btn-kontext-speichern" class="btn-primary">💾 Kontext speichern</button>
+    <div id="kontext-status" class="save-status"></div>
+
+    <div class="field-group" style="margin-top:14px;">
+      <div class="section-label">📂 Hinterlegte Dokumente</div>
+      <div id="kontext-liste" style="font-size:11px;color:#aaa;padding:4px 0;">
+        Noch keine Dokumente hinterlegt.
+      </div>
+    </div>
+
+    <button id="btn-kontext-loeschen" class="btn-secondary-sm" style="width:100%;margin-top:8px;">
+      🗑 Gesamten Kontext löschen
+    </button>
+
+  </div>
+  <div class="popup-body popup-tab-panel" id="panel-review">
+
+    <div class="field-group">
+      <label for="ip-range">IP-Bereich Prüfungsraum (EPC)</label>
+      <div class="input-row">
+        <input type="text" id="ip-range" class="text-input"
+          placeholder="z.B. 134.95.202.2-134.95.202.183">
+        <button id="btn-save-ip" title="IP-Range speichern">💾</button>
+      </div>
+      <span class="field-hint">Wird beim Ausführen der Prüfungseinstellungen automatisch gesetzt.</span>
+      <div id="ip-save-status" class="save-status" style="text-align:left;"></div>
+    </div>
+
+    <div class="review-hint">
+      Füge einen Code-Schnipsel ein den Claude generiert hat. Autor erklärt was er tun soll —
+      Critic prüft ob es auf ILIAS 9 funktionieren kann.
+    </div>
+
+    <div class="field-group">
+      <label for="review-code">Code-Schnipsel (JS)</label>
+      <textarea id="review-code" class="review-textarea"
+        placeholder="// Hier den Code einfügen…&#10;// z.B. eine einzelne Funktion aus pruefungsaudit.js"></textarea>
+    </div>
+
+    <div class="field-group">
+      <label for="review-context">Fehlerbeschreibung / Kontext <span class="label-optional">(optional)</span></label>
+      <textarea id="review-context" class="review-textarea review-textarea-sm"
+        placeholder="z.B. &quot;Erkennt Start und Ende nicht, obwohl sie in ILIAS 9 gesetzt sind.&quot;"></textarea>
+    </div>
+
+    <button id="btn-review" class="btn-primary">▶ Review starten</button>
+    <div id="review-status" class="save-status"></div>
+
+    <!-- Ergebnisse -->
+    <div id="review-result" style="display:none;">
+      <div class="review-agent-block" id="block-autor">
+        <div class="review-agent-label autor">📝 Autor — was soll der Code tun?</div>
+        <div class="review-agent-text" id="text-autor"></div>
+      </div>
+      <div class="review-agent-block" id="block-critic">
+        <div class="review-agent-label critic">🔍 Critic — was könnte schiefgehen?</div>
+        <div class="review-agent-text" id="text-critic"></div>
+      </div>
+      <div id="review-verdict" class="review-verdict"></div>
+    </div>
+
+  </div>
+
+  <script src="../libs/mammoth.min.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

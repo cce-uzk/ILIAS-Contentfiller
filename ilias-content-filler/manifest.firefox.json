@@ -1,0 +1,45 @@
+{
+  "manifest_version": 2,
+  "name": "ILIAS Content Filler",
+  "version": "1.0.0",
+  "description": "Befüllt ILIAS-Objekte automatisch mit KI-generierten oder manuellen Inhalten.",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "<all_urls>"
+  ],
+  "background": {
+    "scripts": [
+      "background/service-worker.js"
+    ],
+    "persistent": false
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*/*"
+      ],
+      "js": [
+        "libs/mammoth.min.js",
+        "utils/storage.js",
+        "content/detector.js",
+        "content/fillers/lernmodul.js",
+        "content/fillers/kursseite.js",
+        "content/fillers/test.js",
+        "content/fillers/aufgabe.js",
+        "content/fillers/pruefungssetup.js",
+        "content/fillers/pruefungsaudit.js",
+        "content/injector.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "browser_action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "ILIAS Content Filler"
+  },
+  "web_accessible_resources": [
+    "panel/*",
+    "utils/*"
+  ]
+}
