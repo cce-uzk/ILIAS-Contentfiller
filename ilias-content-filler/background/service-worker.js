@@ -1,0 +1,282 @@
+// background/service-worker.js
+// Multi-Provider KI-API Proxy — Claude, Groq, Mistral, OpenRouter
+
+const PROVIDERS = {
+  kiconnect: {
+    url: 'https://chat.kiconnect.nrw/api/v1/chat/completions',
+    label: 'KI:connect NRW (DSGVO-konform)'
+  },
+  anthropic: {
+    url: 'https://api.anthropic.com/v1/messages',
+    label: 'Claude (Anthropic)'
+  },
+  groq: {
+    url: 'https://api.groq.com/openai/v1/chat/completions',
+    label: 'Groq (Llama 3.3 — kostenlos)'
+  },
+  mistral: {
+    url: 'https://api.mistral.ai/v1/chat/completions',
+    label: 'Mistral AI'
+  },
+  openrouter: {
+    url: 'https://openrouter.ai/api/v1/chat/completions',
+    label: 'OpenRouter'
+  }
+};
+
+const DEFAULT_MODELS = {
+  kiconnect:  'gpt-4o',  // wird aktualisiert sobald Modellname bekannt
+  anthropic:  'claude-sonnet-4-20250514',
+  groq:       'llama-3.3-70b-versatile',
+  mistral:    'mistral-small-latest',
+  openrouter: 'mistralai/mistral-7b-instruct'
+};
+
+const storageApi = typeof browser !== 'undefined' ? browser.storage.local : chrome.storage.local;
+const runtime    = typeof browser !== 'undefined' ? browser.runtime    : chrome.runtime;
+
+runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message.type === 'CLAUDE_API_REQUEST') {
+    handleRequest(message.payload)
+      .then(result => sendResponse({ success: true, data: result }))
+      .catch(err  => sendResponse({ success: false, error: err.message }));
+    return true;
+  }
+  if (message.type === 'REVIEW_REQUEST') {
+    handleReviewRequest(message.payload)
+      .then(result => sendResponse({ success: true, data: result }))
+      .catch(err  => sendResponse({ success: false, error: err.message }));
+    return true;
+  }
+  if (message.type === 'GET_SETTINGS') {
+    storageApi.get(['apiKey', 'autoSave', 'language', 'provider', 'customModel'], result => {
+      sendResponse({ success: true, data: result });
+    });
+    return true;
+  }
+  if (message.type === 'SAVE_SETTINGS') {
+    storageApi.set(message.payload, () => sendResponse({ success: true }));
+    return true;
+  }
+  if (message.type === 'GET_KONTEXT_INFO') {
+    storageApi.get(['kontextDokumente', 'kontextManuell'], (result) => {
+      const dokumente = result.kontextDokumente || [];
+      const manuell   = result.kontextManuell   || '';
+      const gesamtZeichen = dokumente.reduce((s, d) => s + d.text.length, 0) + manuell.length;
+      sendResponse({
+        success: true,
+        data: {
+          dokumenteCount: dokumente.length,
+          manuellLength:  manuell.length,
+          gesamtZeichen:  gesamtZeichen
+        }
+      });
+    });
+    return true;
+  }
+});
+
+async function handleReviewRequest({ system, prompt, apiKey, provider, customModel }) {
+  if (!apiKey) throw new Error('Kein API Key konfiguriert.');
+  provider = provider || 'kiconnect';
+  const model = customModel || DEFAULT_MODELS[provider];
+  if (provider === 'anthropic') {
+    return callAnthropic({ apiKey, model, system, prompt });
+  } else {
+    return callOpenAICompatible({ provider, apiKey, model, system, prompt });
+  }
+}
+
+async function handleRequest({ prompt, objectType, apiKey, language, provider, customModel, useKontext }) {
+  if (!apiKey) throw new Error('Kein API Key konfiguriert. Bitte im Popup eintragen.');
+
+  provider = provider || 'groq';
+  if (!PROVIDERS[provider]) throw new Error('Unbekannter Anbieter: ' + provider);
+
+  const lang = language === 'en' ? 'English' : 'Deutsch';
+  let system = buildSystemPrompt(objectType, lang);
+  const model  = customModel || DEFAULT_MODELS[provider];
+
+  // Kontext aus Storage laden und an Systemprompt anhängen
+  console.log('[ILIAS-Filler-SW] handleRequest — useKontext Parameter:', useKontext);
+  if (useKontext) {
+    const kontextText = await ladeKontextText();
+    console.log('[ILIAS-Filler-SW] Kontext geladen, Länge:', kontextText.length, 'Zeichen');
+    console.log('[ILIAS-Filler-SW] Kontext-Vorschau:', kontextText.substring(0, 200) + '…');
+    if (kontextText) {
+      system += `\n\n=== KURSKONTEXT — PRIMÄRE INFORMATIONSQUELLE ===
+${kontextText}
+=== ENDE KURSKONTEXT ===
+
+WICHTIGE ANWEISUNG: Der obige Kurskontext ist deine einzige inhaltliche Quelle.
+- Verwende ausschließlich Informationen aus diesem Kontext.
+- Erfinde keine Fakten, Zahlen, Namen, Telefonnummern, URLs oder Prozessschritte die dort nicht stehen.
+- Wenn der Kontext Prozesse beschreibt, gib diese vollständig und in korrekter Reihenfolge wieder.
+- Wenn der Kontext nicht genug Information für den Prompt enthält, weise darauf hin statt zu halluzinieren.`;
+      console.log('[ILIAS-Filler-SW] Systemprompt Länge nach Kontext:', system.length);
+    }
+  } else {
+    console.log('[ILIAS-Filler-SW] Kein Kontext angefordert (useKontext = false)');
+  }
+
+  if (provider === 'kiconnect') {
+    return callOpenAICompatible({ provider, apiKey, model, system, prompt });
+  }
+
+  if (provider === 'anthropic') {
+    return callAnthropic({ apiKey, model, system, prompt });
+  } else {
+    return callOpenAICompatible({ provider, apiKey, model, system, prompt });
+  }
+}
+
+function ladeKontextText() {
+  return new Promise((resolve) => {
+    storageApi.get(['kontextDokumente', 'kontextManuell'], (result) => {
+      const dokumente = result.kontextDokumente || [];
+      const manuell   = result.kontextManuell   || '';
+      const teile = [];
+      dokumente.forEach(d => {
+        teile.push('--- Dokument: ' + d.name + ' ---\n' + d.text);
+      });
+      if (manuell) teile.push('--- Freier Kontext ---\n' + manuell);
+      resolve(teile.join('\n\n'));
+    });
+  });
+}
+
+// ── Anthropic ──────────────────────────────────────────────────────────────
+async function callAnthropic({ apiKey, model, system, prompt }) {
+  const res = await fetch(PROVIDERS.anthropic.url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': apiKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({
+      model,
+      max_tokens: 1500,
+      system,
+      messages: [{ role: 'user', content: prompt }]
+    })
+  });
+  await assertOK(res, 'Anthropic');
+  const data = await res.json();
+  return data.content[0].text;
+}
+
+// ── OpenAI-kompatible Anbieter (Groq, Mistral, OpenRouter) ─────────────────
+async function callOpenAICompatible({ provider, apiKey, model, system, prompt }) {
+  const headers = {
+    'Content-Type': 'application/json',
+    'Authorization': 'Bearer ' + apiKey
+  };
+  // OpenRouter erwartet zusätzliche Header
+  if (provider === 'openrouter') {
+    headers['HTTP-Referer'] = 'https://ilias-content-filler';
+    headers['X-Title']      = 'ILIAS Content Filler';
+  }
+
+  const res = await fetch(PROVIDERS[provider].url, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      model,
+      max_tokens: 1500,
+      messages: [
+        { role: 'system', content: system },
+        { role: 'user',   content: prompt }
+      ]
+    })
+  });
+  await assertOK(res, PROVIDERS[provider].label);
+  const data = await res.json();
+  return data.choices[0].message.content;
+}
+
+async function assertOK(res, providerLabel) {
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    const msg = err?.error?.message || err?.message || `HTTP ${res.status}`;
+    throw new Error(`${providerLabel} Fehler: ${msg}`);
+  }
+}
+
+function buildSystemPrompt(objectType, lang) {
+  const prompts = {
+    lernmodul: `Du erstellst Inhalte für ein ILIAS-Lernmodul auf ${lang}.
+Antworte ausschließlich mit validem HTML-Body-Inhalt (h2, h3, p, ul, ol, strong, em).
+Kein DOCTYPE, kein <html>, kein <head>, kein <body>-Tag.
+Strukturiere den Inhalt didaktisch sinnvoll mit klaren Abschnitten.
+Wenn ein Kurskontext vorhanden ist: Nutze ausschließlich die dort enthaltenen Informationen als inhaltliche Grundlage. Erfinde keine Fakten, Zahlen, Links oder Prozesse die nicht im Kontext stehen.`,
+
+    kursseite: `Du erstellst Inhalte für eine ILIAS-Kursseite auf ${lang}.
+Antworte ausschließlich mit validem HTML-Body-Inhalt (h2, h3, p, ul, ol, strong, em).
+Kein DOCTYPE, kein <html>, kein <head>, kein <body>-Tag.
+Schreibe klar strukturiert, konkret und praxisnah — für Lehrende und Studierende an einer Hochschule.
+Verwende Zwischenüberschriften um den Text zu gliedern.
+Wenn ein Kurskontext vorhanden ist: Nutze ausschließlich die dort enthaltenen Informationen als inhaltliche Grundlage. Erfinde keine Fakten, Zahlen, Namen, Links oder Prozesse die nicht im Kontext stehen. Wenn der Kontext eine Prozessbeschreibung enthält, gib diese schrittweise und vollständig wieder.`,
+
+    test: `Du bist ein erfahrener Hochschuldidaktiker und erstellst Prüfungsfragen auf ${lang}.
+Du übersetzt die inhaltlichen Wünsche einer Lehrperson automatisch in eine fertige Prüfungsfrage.
+
+DEINE AUFGABE — INTERPRETATION DES PROMPTS:
+- "schwierig" / "komplex" / "anspruchsvoll" → lange, nuancierte Antworttexte (2-3 Sätze), hohe Trennschärfe
+- "einfach" / "kurz" → prägnante Antworttexte (1 Satz)
+- "Trennschärfe" → Distraktoren die plausibel aber inhaltlich falsch sind
+- "Single Choice" / "SC" / "eine richtige Antwort" → type: "single", genau 1 korrekte Antwort
+- "Multiple Choice" / "MC" / "mehrere richtige" → type: "multiple", genau 2 korrekte Antworten
+- Wenn kein Typ angegeben: Single Choice als Default
+- Punktzahl aus dem Text lesen ("1 Punkt", "2 Punkte") — Default: 1 Punkt
+- Anzahl Antworten: Standard 4, sonst was die Lehrperson angibt
+
+STRIKTE QUALITÄTSREGELN FÜR DISTRAKTOREN — UNBEDINGT EINHALTEN:
+
+1. GLEICHE LÄNGE: Alle Antworttexte (korrekt UND Distraktoren) müssen annähernd gleich lang sein.
+   Niemals ist die richtige Antwort die längste oder kürzeste — das ist ein schwerer Testdesign-Fehler!
+
+2. GLEICHE STRUKTUR: Alle Antworten sollen denselben Satzbau verwenden.
+   Wenn die richtige Antwort mit "Der Habitus entsteht durch..." beginnt, sollen alle so beginnen.
+
+3. GLEICHE TERMINOLOGIE: Alle Antworten verwenden Begriffe aus demselben Theorierahmen.
+   Bei einer Bourdieu-Frage verwenden ALLE Antworten Bourdieu-Begriffe (Habitus, Feld, Kapital, Disposition etc.).
+   Distraktoren durch falsche Beziehungen zwischen Bourdieu-Konzepten erzeugen — NICHT durch Einführung fremder Theoretiker!
+
+4. PLAUSIBILITÄT: Jeder Distraktor muss für jemanden ohne tiefes Verständnis verlockend sein.
+   Typische Missverständnisse einbauen (z.B. Habitus als bewusste Entscheidung, Kapital nur als ökonomisch).
+
+4b. GEGENBEGRIFFE SCHARF FORMULIEREN: Wenn ein Distraktor den theoretischen Gegenbegriff verwendet
+    (z.B. "strategisches Handeln" bei Habermas, "Zweckrationalität" bei Weber),
+    muss die Formulierung EXPLIZIT machen dass es sich um den Gegenbegriff handelt.
+    Niemals vage formulieren — ein Distraktor der auch als richtig interpretierbar ist, ist wertlos.
+
+5. GRAMMATIK: Korrekte Grammatik und präzise Fachterminologie auf ${lang}.
+   Beispiel Deutsch: "der Habitus" (maskulin), "das Feld", "das Kapital", "die Disposition".
+
+6. KEINE HINWEISE auf die richtige Antwort durch Länge, Formulierung oder Struktur.
+
+AUSGABEFORMAT — ZWINGEND:
+Antworte AUSSCHLIESSLICH mit einem validen JSON-Objekt.
+Kein einleitender Text, keine Erklärung, kein Markdown, keine Backticks.
+Nur das rohe JSON-Objekt, beginnend mit { und endend mit }.
+
+Format Single Choice:
+{"question":"Fragetext","type":"single","points":1,"answers":[{"text":"Korrekte Antwort","correct":true},{"text":"Distraktor 1","correct":false},{"text":"Distraktor 2","correct":false},{"text":"Distraktor 3","correct":false}]}
+
+Format Multiple Choice:
+{"question":"Fragetext","type":"multiple","points":1,"answers":[{"text":"Korrekte Antwort 1","correct":true},{"text":"Korrekte Antwort 2","correct":true},{"text":"Distraktor 1","correct":false},{"text":"Distraktor 2","correct":false}]}`,
+
+    wiki: `Du erstellst Inhalte für eine ILIAS-Wiki-Seite auf ${lang}.
+Antworte ausschließlich mit validem HTML-Body-Inhalt (h2, h3, p, ul, ol, strong, em).
+Strukturiere den Inhalt klar und übersichtlich — Wiki-Seiten werden oft als Nachschlagewerk genutzt.
+Kein DOCTYPE, kein <html>, kein <head>, kein <body>-Tag.`,
+
+    aufgabe: `Du erstellst eine Aufgabenstellung für ein Hochschul-Übungsmodul auf ${lang}.
+Antworte ausschließlich mit validem HTML-Body-Inhalt.
+Strukturiere die Aufgabe mit Lernzielen, Beschreibung und Abgabehinweisen.
+Kein DOCTYPE, kein <html>, kein <head>, kein <body>-Tag.`
+  };
+  return prompts[objectType] || prompts.kursseite;
+}
