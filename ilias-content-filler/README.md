@@ -46,6 +46,13 @@ Setzt automatisch alle relevanten Prüfungseinstellungen für summative E-Klausu
 ### 📋 Audit-Tab
 Liest aktuelle Einstellungen aus ILIAS aus und zeigt offene Punkte als strukturierte Checkliste. Unterstützt Prüfungssetup, Kurs, Buchungspool und Buchungsplan.
 
+### 📝 Fragenpool-Generator
+Erstelle mehrere Prüfungsfragen auf einmal und exportiere sie direkt als QTI-ZIP für den ILIAS-Import:
+
+- **KI-Modus:** Thema eingeben, Anzahl (max. 10) und Fragetypen wählen (SC, MC, Lückentext) — optional mit Kurskontext als Grundlage
+- **Datei-Modus:** Bereits formulierte Fragen aus Word oder Text 1:1 ins GIFT/QTI-Format übersetzen — kein Fragenlimit
+- Download als QTI-ZIP → direkt in ILIAS-Fragenpool importierbar — kein Zwischentool nötig
+
 ### 📚 Kurskontext
 Word-Dokumente oder Texte als Hintergrundwissen hinterlegen (bis zu 40.000 Zeichen). Die KI nutzt diesen Kontext als primäre Informationsquelle.
 
