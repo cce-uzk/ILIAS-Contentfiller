@@ -1,5 +1,10 @@
 # ILIAS Content Filler — Browser Plugin
 
+> ⚠️ **Experimental — Internal Development Project**  
+> This plugin is currently in active development at the CCE of the University of Cologne.  
+> It is shared for transparency and potential reuse — **not yet recommended for production use without testing**.  
+> Feedback and contributions welcome.
+
 > **A browser plugin for AI-assisted and datenschutzkonforme content creation in ILIAS**  
 > Developed at the Competence Center E-Learning (CCE) · Universität zu Köln
 

@@ -1088,6 +1088,368 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
     }
   }
 
+  // ── FRAGENPOOL-TAB ────────────────────────────────────────────────────────
+
+  // Modus-Umschaltung KI ↔ Datei
+  document.querySelectorAll('input[name="pool-modus"]').forEach(radio => {
+    radio.addEventListener('change', () => {
+      const kiModus = document.querySelector('input[name="pool-modus"]:checked')?.value === 'ki';
+      document.getElementById('pool-ki-bereich').style.display = kiModus ? 'block' : 'none';
+      document.getElementById('pool-datei-bereich').style.display = kiModus ? 'none' : 'block';
+    });
+  });
+
+  // Kurskontext-Checkbox für Pool initialisieren
+  (function initPoolKontextCheckbox() {
+    const row = document.getElementById('pool-kontext-row');
+    const labelEl = document.getElementById('pool-kontext-label');
+    const cb = document.getElementById('pool-kontext');
+    if (!row || !cb) return;
+    sendToBackground({ type: 'GET_KONTEXT_INFO' }).then(response => {
+      if (!response?.success || !response.data) return;
+      const { dokumenteCount, manuellLength, gesamtZeichen } = response.data;
+      const dokCount = (dokumenteCount || 0) + (manuellLength > 0 ? 1 : 0);
+      if (dokCount > 0) {
+        row.style.display = 'flex';
+        if (labelEl) labelEl.textContent = `📚 Kurskontext nutzen (${dokCount} Eintrag${dokCount !== 1 ? 'e' : ''}, ${gesamtZeichen} Z.)`;
+        cb.checked = true;
+      }
+    }).catch(() => {});
+  })();
+
+  // Fragenpool generieren
+  document.getElementById('pool-btn-generieren')?.addEventListener('click', async () => {
+    const modus = document.querySelector('input[name="pool-modus"]:checked')?.value || 'ki';
+    const btn = document.getElementById('pool-btn-generieren');
+    const ergebnisDiv = document.getElementById('pool-ergebnis');
+    const zusammenfassung = document.getElementById('pool-zusammenfassung');
+    ergebnisDiv.style.display = 'none';
+    btn.disabled = true;
+    btn.textContent = '⏳ Generiere Fragen…';
+    ILIASFillerPanel.setStatus('⏳ Fragenpool wird generiert…');
+
+    try {
+      let giftText = '';
+      const settings = await ILIASFillerStorage.getMultiple(['apiKey', 'language', 'provider', 'customModel']);
+
+      if (modus === 'ki') {
+        // KI-Modus
+        const thema   = document.getElementById('pool-thema')?.value.trim() || '';
+        const anzahl  = parseInt(document.getElementById('pool-anzahl')?.value || '5');
+        const mitSC   = document.getElementById('pool-typ-sc')?.checked;
+        const mitMC   = document.getElementById('pool-typ-mc')?.checked;
+        const mitLuecke = document.getElementById('pool-typ-luecke')?.checked;
+        const useKontext = document.getElementById('pool-kontext')?.checked || false;
+
+        if (!thema) { ILIASFillerPanel.setStatus('⚠️ Bitte ein Thema eingeben.'); btn.disabled = false; btn.textContent = '✨ Fragen generieren & QTI erstellen'; return; }
+        if (!mitSC && !mitMC && !mitLuecke) { ILIASFillerPanel.setStatus('⚠️ Bitte mindestens einen Fragetyp auswählen.'); btn.disabled = false; btn.textContent = '✨ Fragen generieren & QTI erstellen'; return; }
+
+        const typen = [];
+        if (mitSC) typen.push('Single Choice');
+        if (mitMC) typen.push('Multiple Choice');
+        if (mitLuecke) typen.push('Lückentext');
+
+        const prompt = `Erstelle ${anzahl} Prüfungsfragen zum Thema: ${thema}.\nFragetypen (mische sie wenn mehrere ausgewählt): ${typen.join(', ')}.\nSchwierigkeitsgrad: mittel. Qualitätsregeln: gleiche Antwortlängen, plausible Distraktoren, keine Längenhinweise auf korrekte Antwort.`;
+
+        const response = await sendToBackground({
+          type: 'CLAUDE_API_REQUEST',
+          payload: { prompt, objectType: 'fragenpool', apiKey: settings.apiKey,
+            language: settings.language || 'de', provider: settings.provider || 'kiconnect',
+            customModel: settings.customModel || '', useKontext }
+        });
+        if (!response.success) throw new Error(response.error);
+        giftText = response.data;
+
+      } else {
+        // Datei-Modus: Word/txt lesen und per KI in GIFT übersetzen
+        const fileInput = document.getElementById('pool-datei-input');
+        if (!fileInput?.files?.length) { ILIASFillerPanel.setStatus('⚠️ Bitte eine Datei auswählen.'); btn.disabled = false; btn.textContent = '✨ Fragen generieren & QTI erstellen'; return; }
+        const file = fileInput.files[0];
+        let rohText = '';
+        if (file.name.endsWith('.docx')) {
+          const ab = await file.arrayBuffer();
+          const result = await mammoth.extractRawText({ arrayBuffer: ab });
+          rohText = result.value;
+        } else {
+          rohText = await file.text();
+        }
+        const prompt = `Übersetze die folgenden Fragen 1:1 in das Moodle GIFT-Format. Verändere die Fragen inhaltlich nicht. Erkenne den Fragetyp automatisch (SC, MC, Lückentext).\n\n${rohText}`;
+        const response = await sendToBackground({
+          type: 'CLAUDE_API_REQUEST',
+          payload: { prompt, objectType: 'fragenpool', apiKey: settings.apiKey,
+            language: settings.language || 'de', provider: settings.provider || 'kiconnect',
+            customModel: settings.customModel || '', useKontext: false }
+        });
+        if (!response.success) throw new Error(response.error);
+        giftText = response.data;
+      }
+
+      // GIFT → QTI konvertieren
+      ILIASFillerPanel.setStatus('⏳ Konvertiere GIFT → QTI…');
+      btn.textContent = '⏳ Erstelle QTI-ZIP…';
+      const { qtiXml, anzahlFragen, typenStat, qplXml, manifestXml } = giftZuQTI(giftText);
+
+      // ZIP mit korrekter ILIAS-Struktur erstellen
+      const ts = Date.now();
+      const installId = '0';
+      const qplId = '1';
+      const qtiDatei   = `${ts}__${installId}__qti_${qplId}.xml`;
+      const qplDatei   = `${ts}__${installId}__qpl_${qplId}.xml`;
+      const zipName    = `${ts}__${installId}__qpl_${qplId}.zip`;
+      const ordner     = `${ts}__${installId}__qpl_${qplId}/`;
+
+      const exportXml = `<?xml version="1.0" encoding="utf-8"?><!--Generated by ILIAS Content Filler-->` +
+        `<exp:Export InstallationId="${installId}" InstallationUrl="https://ilias.example.org" Entity="qpl" SchemaVersion="4.1.0" ` +
+        `xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" ` +
+        `xmlns:exp="http://www.ilias.de/Services/Export/exp/4_1" ` +
+        `xsi:schemaLocation="http://www.ilias.de/Services/Export/exp/4_1 https://ilias.example.org/xml/ilias_export_4_1.xsd" ` +
+        `xmlns="http://www.ilias.de/Modules/TestQuestionPool/htlm/4_1">` +
+        `<exp:ExportItem Id="${qplId}"></exp:ExportItem></exp:Export>`;
+
+      const zip = new JSZip();
+      zip.file(ordner + qtiDatei, qtiXml);
+      zip.file(ordner + qplDatei, qplXml);
+      zip.file(ordner + 'manifest.xml', manifestXml(ts, installId, qplId));
+      zip.file(ordner + 'Modules/TestQuestionPool/set_1/export.xml', exportXml);
+      const zipBlob = await zip.generateAsync({ type: 'blob' });
+
+      // Download-Link vorbereiten
+      window._poolZipBlob = zipBlob;
+      window._poolZipName = zipName;
+
+      // Zusammenfassung anzeigen
+      zusammenfassung.innerHTML =
+        `✅ <strong>${anzahlFragen} Fragen</strong> generiert<br>` +
+        `📊 ${typenStat}<br>` +
+        `📦 QTI-ZIP bereit zum Download<br>` +
+        `<span style="font-size:10px;color:#777;">→ In ILIAS: Fragenpool → Importieren → ZIP auswählen</span>`;
+      ergebnisDiv.style.display = 'block';
+      ILIASFillerPanel.setStatus(`✅ ${anzahlFragen} Fragen erstellt — QTI-ZIP bereit!`);
+
+    } catch(err) {
+      ILIASFillerPanel.setStatus('❌ Fehler: ' + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '✨ Fragen generieren & QTI erstellen';
+    }
+  });
+
+  // Download-Button
+  document.getElementById('pool-btn-download')?.addEventListener('click', () => {
+    if (!window._poolZipBlob) return;
+    const url = URL.createObjectURL(window._poolZipBlob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = window._poolZipName || 'fragenpool.zip';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  // ── GIFT → QTI Konverter ───────────────────────────────────────────────────
+  function giftZuQTI(giftText) {
+    // Kommentare entfernen
+    const zeilen = giftText.split('\n').filter(z => !z.trim().startsWith('//'));
+    const bereinigt = zeilen.join('\n');
+
+    // Fragen trennen (durch Leerzeilen)
+    const bloecke = bereinigt.split(/\n\s*\n/).map(b => b.trim()).filter(b => b.length > 10);
+
+    const items = [];
+    let scCount = 0, mcCount = 0, lueckeCount = 0;
+
+    for (const block of bloecke) {
+      const item = parseGiftBlock(block, items.length);
+      if (item) {
+        items.push(item);
+        if (item.typ === 'SC') scCount++;
+        else if (item.typ === 'MC') mcCount++;
+        else if (item.typ === 'LUECKE') lueckeCount++;
+      }
+    }
+
+    const qtiXml = `<?xml version="1.0" encoding="utf-8"?><!DOCTYPE questestinterop SYSTEM "ims_qtiasiv1p2p1.dtd">
+<questestinterop>
+${items.map(i => i.xml).join('\n')}
+</questestinterop>`;
+
+    const typenTeile = [];
+    if (scCount > 0) typenTeile.push(`${scCount}× SC`);
+    if (mcCount > 0) typenTeile.push(`${mcCount}× MC`);
+    if (lueckeCount > 0) typenTeile.push(`${lueckeCount}× Lückentext`);
+    const typenStat = typenTeile.join(', ');
+
+    return { qtiXml, anzahlFragen: items.length, typenStat,
+      qplXml: buildQplXml(items),
+      manifestXml: (ts, inst, id) => buildManifestXml(ts, inst, id) };
+  }
+
+  function buildQplXml(items) {
+    const pageObjects = items.map((_, i) =>
+      `<PageObject><PageContent><Question QRef="il_0_qst_pool_${i}"/></PageContent></PageObject>`
+    ).join('');
+    const skillAssignments = items.map((_, i) =>
+      `<TriggerQuestion Id="${i}"></TriggerQuestion>`
+    ).join('');
+    return `<?xml version="1.0" encoding="utf-8"?><!DOCTYPE Test SYSTEM "http://www.ilias.uni-koeln.de/download/dtd/ilias_co.dtd">` +
+      `<!--Generated by ILIAS Content Filler-->` +
+      `<ContentObject Type="Questionpool_Test">` +
+      `<MetaData><General Structure="Hierarchical">` +
+      `<Identifier Catalog="ILIAS" Entry="il_0_qpl_1"/>` +
+      `<Title Language="de">Generierter Fragenpool</Title>` +
+      `<Language Language="de"/><Description Language="de"></Description><Keyword Language="de"></Keyword>` +
+      `</General></MetaData>` +
+      `<Settings><ShowTaxonomies>0</ShowTaxonomies><SkillService>0</SkillService></Settings>` +
+      pageObjects +
+      `<QuestionSkillAssignments>${skillAssignments}</QuestionSkillAssignments>` +
+      `</ContentObject>`;
+  }
+
+  function buildManifestXml(ts, inst, id) {
+    return `<?xml version="1.0" encoding="utf-8"?><!--Generated by ILIAS Content Filler-->` +
+      `<Manifest MainEntity="qpl" Title="Generierter Fragenpool" InstallationId="${inst}" InstallationUrl="https://ilias.example.org">` +
+      `<ExportFile Component="Modules/TestQuestionPool" Path="Modules/TestQuestionPool/set_1/export.xml"/>` +
+      `</Manifest>`;
+  }
+
+  function escapeXml(str) {
+    return (str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function parseGiftBlock(block, idx) {
+    // Titel extrahieren (::Titel::)
+    let titel = 'Frage ' + (idx + 1);
+    const titelMatch = block.match(/^::([^:]+)::/);
+    if (titelMatch) titel = titelMatch[1].trim();
+
+    // Fragetext und Antwortblock trennen
+    const ohneKommentar = block.replace(/^::[^:]+::/, '').trim();
+    const gWhere = ohneKommentar.indexOf('{');
+    if (gWhere === -1) return null;
+
+    const frageText = ohneKommentar.substring(0, gWhere).trim();
+    const antwortBlock = ohneKommentar.substring(gWhere + 1, ohneKommentar.lastIndexOf('}')).trim();
+
+    // Lückentext erkennen (Frage enthält {} mitten im Satz)
+    if (frageText === '') {
+      return parseLueckeQTI(ohneKommentar, titel, idx);
+    }
+
+    // Wahr/Falsch
+    if (/^(TRUE|FALSE|T|F)$/i.test(antwortBlock.trim())) {
+      return parseWahrFalschQTI(frageText, antwortBlock, titel, idx);
+    }
+
+    // Antwortzeilen parsen
+    const antwortZeilen = antwortBlock.split('\n').map(z => z.trim()).filter(z => z.startsWith('=') || z.startsWith('~'));
+    if (antwortZeilen.length === 0) return null;
+
+    // SC oder MC erkennen
+    const korrekteAnzahl = antwortZeilen.filter(z => z.startsWith('=')).length;
+    const istMC = korrekteAnzahl > 1 || antwortZeilen.some(z => z.match(/~%\d+%/));
+
+    const antworten = antwortZeilen.map((z, i) => {
+      const korrekt = z.startsWith('=');
+      const text = z.replace(/^[=~](%\d+%)?/, '').replace(/#.*$/, '').trim();
+      return { text, korrekt, idx: i };
+    });
+
+    if (istMC) return buildMCItem(frageText, antworten, titel, idx);
+    else return buildSCItem(frageText, antworten, titel, idx);
+  }
+
+  function buildSCItem(frageText, antworten, titel, idx) {
+    const ident = `il_0_qst_pool_${idx}`;
+    const punkteKorrekt = 1;
+    const respconditions = antworten.map((a, i) =>
+      `<respcondition continue="Yes"><conditionvar><varequal respident="MCSR">${i}</varequal></conditionvar>` +
+      `<setvar action="Add">${a.korrekt ? punkteKorrekt : 0}</setvar>` +
+      `<displayfeedback feedbacktype="Response" linkrefid="response_${i}"/></respcondition>`
+    ).join('');
+    const feedbacks = antworten.map((_, i) =>
+      `<itemfeedback ident="response_${i}" view="All"><flow_mat><material><mattext texttype="text/plain"></mattext></material></flow_mat></itemfeedback>`
+    ).join('');
+    const labels = antworten.map((a, i) =>
+      `<response_label ident="${i}"><material><mattext texttype="text/plain">${escapeXml(a.text)}</mattext></material></response_label>`
+    ).join('');
+
+    return {
+      typ: 'SC',
+      xml: `<item ident="${ident}" title="${escapeXml(titel)}" maxattempts="0">
+  <itemmetadata><qtimetadata>
+    <qtimetadatafield><fieldlabel>ILIAS_VERSION</fieldlabel><fieldentry>9.18.0</fieldentry></qtimetadatafield>
+    <qtimetadatafield><fieldlabel>QUESTIONTYPE</fieldlabel><fieldentry>SINGLE CHOICE QUESTION</fieldentry></qtimetadatafield>
+    <qtimetadatafield><fieldlabel>AUTHOR</fieldlabel><fieldentry>ILIAS Content Filler</fieldentry></qtimetadatafield>
+    <qtimetadatafield><fieldlabel>feedback_setting</fieldlabel><fieldentry>2</fieldentry></qtimetadatafield>
+    <qtimetadatafield><fieldlabel>singleline</fieldlabel><fieldentry>1</fieldentry></qtimetadatafield>
+  </qtimetadata></itemmetadata>
+  <presentation label="${escapeXml(titel)}"><flow>
+    <material><mattext texttype="text/xhtml">&lt;p&gt;${escapeXml(frageText)}&lt;/p&gt;</mattext></material>
+    <response_lid ident="MCSR" rcardinality="Single"><render_choice shuffle="Yes">${labels}</render_choice></response_lid>
+  </flow></presentation>
+  <resprocessing><outcomes><decvar></decvar></outcomes>${respconditions}</resprocessing>
+  ${feedbacks}
+</item>`
+    };
+  }
+
+  function buildMCItem(frageText, antworten, titel, idx) {
+    const ident = `il_0_qst_pool_${idx}`;
+    const korrekteAnzahl = antworten.filter(a => a.korrekt).length;
+    const punktProAntwort = korrekteAnzahl > 0 ? (1 / antworten.length).toFixed(4) : '0';
+    const respconditions = antworten.map((a, i) => {
+      const pKorrekt = a.korrekt ? punktProAntwort : '0';
+      const pFalsch  = !a.korrekt ? punktProAntwort : '0';
+      return `<respcondition continue="Yes"><conditionvar><varequal respident="MCMR">${i}</varequal></conditionvar>` +
+        `<setvar action="Add">${pKorrekt}</setvar><displayfeedback feedbacktype="Response" linkrefid="response_${i}"/></respcondition>` +
+        `<respcondition continue="Yes"><conditionvar><not><varequal respident="MCMR">${i}</varequal></not></conditionvar>` +
+        `<setvar action="Add">${pFalsch}</setvar></respcondition>`;
+    }).join('');
+    const feedbacks = antworten.map((_, i) =>
+      `<itemfeedback ident="response_${i}" view="All"><flow_mat><material><mattext texttype="text/plain"></mattext></material></flow_mat></itemfeedback>`
+    ).join('');
+    const labels = antworten.map((a, i) =>
+      `<response_label ident="${i}"><material><mattext texttype="text/plain">${escapeXml(a.text)}</mattext></material></response_label>`
+    ).join('');
+
+    return {
+      typ: 'MC',
+      xml: `<item ident="${ident}" title="${escapeXml(titel)}" maxattempts="0">
+  <itemmetadata><qtimetadata>
+    <qtimetadatafield><fieldlabel>ILIAS_VERSION</fieldlabel><fieldentry>9.18.0</fieldentry></qtimetadatafield>
+    <qtimetadatafield><fieldlabel>QUESTIONTYPE</fieldlabel><fieldentry>MULTIPLE CHOICE QUESTION</fieldentry></qtimetadatafield>
+    <qtimetadatafield><fieldlabel>AUTHOR</fieldlabel><fieldentry>ILIAS Content Filler</fieldentry></qtimetadatafield>
+    <qtimetadatafield><fieldlabel>feedback_setting</fieldlabel><fieldentry>1</fieldentry></qtimetadatafield>
+    <qtimetadatafield><fieldlabel>singleline</fieldlabel><fieldentry>1</fieldentry></qtimetadatafield>
+  </qtimetadata></itemmetadata>
+  <presentation label="${escapeXml(titel)}"><flow>
+    <material><mattext texttype="text/xhtml">&lt;p&gt;${escapeXml(frageText)}&lt;/p&gt;</mattext></material>
+    <response_lid ident="MCMR" rcardinality="Multiple"><render_choice shuffle="Yes">${labels}</render_choice></response_lid>
+  </flow></presentation>
+  <resprocessing><outcomes><decvar></decvar></outcomes>${respconditions}</resprocessing>
+  ${feedbacks}
+</item>`
+    };
+  }
+
+  function parseWahrFalschQTI(frageText, antwortBlock, titel, idx) {
+    const korrektWahr = /^(TRUE|T)$/i.test(antwortBlock.trim());
+    const antworten = [
+      { text: 'Wahr', korrekt: korrektWahr },
+      { text: 'Falsch', korrekt: !korrektWahr }
+    ];
+    return buildSCItem(frageText, antworten, titel, idx);
+  }
+
+  function parseLueckeQTI(ohneKommentar, titel, idx) {
+    // Einfache Lückentext-Erkennung: {=Antwort} im Text
+    const antwortMatch = ohneKommentar.match(/\{=([^}]+)\}/);
+    if (!antwortMatch) return null;
+    const korrekt = antwortMatch[1].trim();
+    const frageText = ohneKommentar.replace(/\{[^}]+\}/, '______').trim();
+    // Als SC mit einer korrekten Antwort
+    return buildSCItem(frageText, [{ text: korrekt, korrekt: true }, { text: '(Freitext)', korrekt: false }], titel, idx);
+  }
+
   // Erkannten Typ anzeigen
   const typeLabel = document.getElementById('ilias-detected-type');
   if (typeLabel) {
@@ -1209,6 +1571,7 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
     <button class="ilias-filler-tab active" data-tab="ki">🤖 KI</button>
     <button class="ilias-filler-tab" data-tab="manuell">✏️ Manuell</button>
     <button class="ilias-filler-tab" data-tab="datei">📄 Datei</button>
+    <button class="ilias-filler-tab" data-tab="pool">📝 Pool</button>
     <button class="ilias-filler-tab" data-tab="pruefung" id="ilias-tab-btn-pruefung" style="display:${objectType === 'pruefungssetup' ? 'flex' : 'none'}">🎓 Prüfung</button>
     <button class="ilias-filler-tab" data-tab="audit" id="ilias-tab-btn-audit" style="display:${['pruefungssetup','kurs','buchungspool','buchungsplan'].includes(objectType) ? 'flex' : 'none'}">📋 Audit</button>
   </div>
@@ -1310,6 +1673,86 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
       <textarea id="ilias-manual-content" class="ilias-filler-textarea"
         placeholder="Text oder HTML hier eingeben...&#10;&#10;Beispiel:&#10;&lt;h2&gt;Einleitung&lt;/h2&gt;&#10;&lt;p&gt;In dieser Einheit...&lt;/p&gt;"></textarea>
       <button id="ilias-btn-insert-manual" class="ilias-filler-btn ilias-filler-btn-secondary">Einfügen</button>
+    </div>
+
+    <!-- Fragenpool Tab -->
+    <div class="ilias-filler-tab-panel" id="ilias-tab-pool">
+      <div class="ilias-filler-hint">
+        📝 Erstelle mehrere Fragen auf einmal und lade sie als QTI-ZIP für den ILIAS-Import herunter.
+      </div>
+
+      <!-- Modus-Auswahl -->
+      <div style="margin-bottom:10px;">
+        <label class="ilias-filler-label" style="margin-bottom:4px;">Modus:</label>
+        <div style="display:flex;gap:6px;">
+          <label style="flex:1;display:flex;align-items:center;gap:5px;font-size:11px;cursor:pointer;padding:6px 8px;border:1px solid #555;border-radius:4px;background:#2a2a2a;">
+            <input type="radio" name="pool-modus" value="ki" checked style="cursor:pointer;">
+            ✨ KI generiert
+          </label>
+          <label style="flex:1;display:flex;align-items:center;gap:5px;font-size:11px;cursor:pointer;padding:6px 8px;border:1px solid #555;border-radius:4px;background:#2a2a2a;">
+            <input type="radio" name="pool-modus" value="datei" style="cursor:pointer;">
+            📄 Aus Word/Text (1:1)
+          </label>
+        </div>
+      </div>
+
+      <!-- KI-Modus -->
+      <div id="pool-ki-bereich">
+        <label class="ilias-filler-label" for="pool-thema">Thema / Prompt:</label>
+        <textarea id="pool-thema" class="ilias-filler-textarea" style="min-height:60px;"
+          placeholder="z.B. Grundlagen der Neurobiologie — Aktionspotential und Synapsenübertragung. Schwierigkeitsgrad: mittel. Zielgruppe: Bachelorstudierende."></textarea>
+
+        <div style="display:flex;gap:6px;margin-top:6px;align-items:flex-end;">
+          <div style="flex:1;">
+            <label class="ilias-filler-label" for="pool-anzahl">Anzahl <span style="color:#777;font-weight:400;">(max. 10)</span></label>
+            <input type="number" id="pool-anzahl" value="5" min="1" max="10"
+              style="width:100%;padding:6px 8px;border:1px solid #555;border-radius:4px;background:#2e2e2e;color:#fff;font-size:12px;box-sizing:border-box;">
+          </div>
+        </div>
+        <span style="font-size:10px;color:#666;display:block;margin-top:2px;">💡 Empfehlung: max. 10 Fragen pro Anfrage für beste Qualität.</span>
+
+        <label class="ilias-filler-label" style="margin-top:8px;">Fragetypen:</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <label style="display:flex;align-items:center;gap:4px;font-size:11px;cursor:pointer;">
+            <input type="checkbox" id="pool-typ-sc" checked style="cursor:pointer;"> Single Choice
+          </label>
+          <label style="display:flex;align-items:center;gap:4px;font-size:11px;cursor:pointer;">
+            <input type="checkbox" id="pool-typ-mc" style="cursor:pointer;"> Multiple Choice
+          </label>
+          <label style="display:flex;align-items:center;gap:4px;font-size:11px;cursor:pointer;">
+            <input type="checkbox" id="pool-typ-luecke" style="cursor:pointer;"> Lückentext
+          </label>
+        </div>
+
+        <label id="pool-kontext-row" style="display:none;align-items:center;gap:8px;margin-top:8px;cursor:pointer;font-size:11px;color:#aad;">
+          <input type="checkbox" id="pool-kontext" style="width:13px;height:13px;cursor:pointer;">
+          <span id="pool-kontext-label">📚 Kurskontext nutzen</span>
+        </label>
+      </div>
+
+      <!-- Datei-Modus -->
+      <div id="pool-datei-bereich" style="display:none;">
+        <div class="ilias-filler-hint" style="margin-bottom:8px;">
+          📄 Lade eine Word- oder Textdatei mit bereits formulierten Fragen hoch. Das Plugin überträgt sie 1:1 ins GIFT-Format und erstellt die QTI-Datei.
+        </div>
+        <label class="ilias-filler-label" for="pool-datei-input">Datei (.docx oder .txt):</label>
+        <input type="file" id="pool-datei-input" accept=".docx,.txt,.md"
+          style="width:100%;font-size:11px;color:#ccc;margin-bottom:6px;">
+        <span style="font-size:10px;color:#666;">Format: Jede Frage als eigener Absatz mit Antwortoptionen darunter.</span>
+      </div>
+
+      <!-- Generieren-Button -->
+      <button id="pool-btn-generieren" class="ilias-filler-btn ilias-filler-btn-primary" style="margin-top:10px;">
+        ✨ Fragen generieren & QTI erstellen
+      </button>
+
+      <!-- Ergebnis -->
+      <div id="pool-ergebnis" style="display:none;margin-top:10px;">
+        <div id="pool-zusammenfassung" style="font-size:11px;color:#90c890;background:#1a2a1a;border-left:3px solid #6ee7a0;padding:8px 10px;border-radius:4px;margin-bottom:8px;line-height:1.6;"></div>
+        <button id="pool-btn-download" class="ilias-filler-btn ilias-filler-btn-primary" style="width:100%;">
+          ⬇️ QTI-ZIP herunterladen
+        </button>
+      </div>
     </div>
 
     <!-- Prüfungs-Setup Tab -->

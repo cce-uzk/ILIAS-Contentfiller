@@ -1,0 +1,31 @@
+# OS-Dateien
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor-Ordner
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Lokale Konfig- und Testdateien
+*.local
+*.env
+config.local.js
+
+# Temporäre Dateien
+*.tmp
+*.log
+
+# ZIP-Releases (werden separat bereitgestellt)
+*.zip
+*.xpi
+
+# Node (falls jemals genutzt)
+node_modules/
+npm-debug.log
+
+# Keine Storage-Dumps oder Kontext-Exporte
+storage-export*.json
+kontext-export*.json

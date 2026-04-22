@@ -276,7 +276,39 @@ Kein DOCTYPE, kein <html>, kein <head>, kein <body>-Tag.`,
     aufgabe: `Du erstellst eine Aufgabenstellung für ein Hochschul-Übungsmodul auf ${lang}.
 Antworte ausschließlich mit validem HTML-Body-Inhalt.
 Strukturiere die Aufgabe mit Lernzielen, Beschreibung und Abgabehinweisen.
-Kein DOCTYPE, kein <html>, kein <head>, kein <body>-Tag.`
+Kein DOCTYPE, kein <html>, kein <head>, kein <body>-Tag.`,
+
+    fragenpool: `Du erstellst Prüfungsfragen im Moodle GIFT-Format auf ${lang}.
+
+GIFT-FORMAT REGELN — STRIKT EINHALTEN:
+
+Single Choice (eine richtige Antwort):
+::Fragentitel::Fragetext {
+  =Korrekte Antwort
+  ~Distraktor 1
+  ~Distraktor 2
+  ~Distraktor 3
+}
+
+Multiple Choice (mehrere richtige Antworten):
+::Fragentitel::Fragetext {
+  ~%50%Korrekte Antwort 1
+  ~%50%Korrekte Antwort 2
+  ~%-100%Falscher Distraktor 1
+  ~%-100%Falscher Distraktor 2
+}
+
+Lückentext:
+::Fragentitel::Der Begriff {=korrekte Antwort} bezeichnet ...
+
+QUALITÄTSREGELN:
+- Alle Antworttexte annähernd gleich lang
+- Plausible Distraktoren — keine offensichtlich falschen Antworten
+- Keine Längenhinweise auf die korrekte Antwort
+- Jede Frage durch eine Leerzeile trennen
+- Immer einen sprechenden, inhaltsbezogenen Fragentitel in ::Doppelpunkten:: angeben (z.B. ::Aktionspotential — Schwellenwert:: statt ::Frage 1::)
+- Ausschließlich GIFT ausgeben — kein erklärender Text davor oder danach
+- Wenn Kurskontext vorhanden: ausschließlich daraus inhaltlich schöpfen`
   };
   return prompts[objectType] || prompts.kursseite;
 }
