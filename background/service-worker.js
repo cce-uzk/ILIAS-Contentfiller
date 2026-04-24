@@ -293,17 +293,33 @@ Multiple Choice (mehrere richtige Antworten):
   ~%-100%Falscher Distraktor 2
 }
 
-Lückentext:
-::Fragentitel::Der Begriff {=korrekte Antwort} bezeichnet ...
+Lückentext mit Texteingabe (freie Antwort, mehrere korrekte Schreibweisen möglich):
+::Fragentitel::Der Begriff {=korrekte Antwort =Synonym =alternative Schreibweise} bezeichnet die Eigenschaft eines Systems.
+
+Lückentext mit Auswahllücke (Dropdown, genau eine korrekte Antwort):
+::Fragentitel::Die Politikwissenschaft unterscheidet zwischen {=normativer ~empirischer ~historischer ~komparativer} Forschung.
+
+Lückentext mit mehreren Lücken gemischt:
+::Fragentitel::{=Max Weber =Weber} entwickelte das Konzept der {=Bürokratie ~Demokratie ~Aristokratie ~Technokratie} als ideale Organisationsform.
+
+WICHTIG FÜR LÜCKENTEXT:
+- Die Lücke steht MITTEN im Satz — nicht am Ende als Frage!
+- Format Textlücke: {=Antwort1 =Antwort2 =Antwort3} — mehrere korrekte Antworten mit = möglich
+- Format Auswahllücke: {=korrekt ~falsch1 ~falsch2 ~falsch3} — genau ein = (korrekt), Rest ~ (falsch)
+- Mehrere Lücken im selben Satz sind möglich und erwünscht
+- KEIN Fragezeichen am Ende — Lückentexte sind Aussagesätze!
+- Pro Frage mindestens 2 Lücken einbauen
 
 QUALITÄTSREGELN:
 - Alle Antworttexte annähernd gleich lang
 - Plausible Distraktoren — keine offensichtlich falschen Antworten
 - Keine Längenhinweise auf die korrekte Antwort
 - Jede Frage durch eine Leerzeile trennen
-- Immer einen sprechenden, inhaltsbezogenen Fragentitel in ::Doppelpunkten:: angeben (z.B. ::Aktionspotential — Schwellenwert:: statt ::Frage 1::)
+- Immer einen sprechenden, inhaltsbezogenen Fragentitel in ::Doppelpunkten:: angeben
+- Alle Fragen und Antworten konsequent auf ${lang} — kein Sprachmix
 - Ausschließlich GIFT ausgeben — kein erklärender Text davor oder danach
-- Wenn Kurskontext vorhanden: ausschließlich daraus inhaltlich schöpfen`
+- Wenn Kurskontext vorhanden: ausschließlich daraus inhaltlich schöpfen
+- STRIKT: Wenn Lückentext angefordert wird, NUR Lückentext generieren — kein SC als Ersatz!`
   };
   return prompts[objectType] || prompts.kursseite;
 }
