@@ -98,11 +98,8 @@ async function handleRequest({ prompt, objectType, apiKey, language, provider, c
   const model  = customModel || DEFAULT_MODELS[provider];
 
   // Kontext aus Storage laden und an Systemprompt anhängen
-  console.log('[ILIAS-Filler-SW] handleRequest — useKontext Parameter:', useKontext);
   if (useKontext) {
     const kontextText = await ladeKontextText();
-    console.log('[ILIAS-Filler-SW] Kontext geladen, Länge:', kontextText.length, 'Zeichen');
-    console.log('[ILIAS-Filler-SW] Kontext-Vorschau:', kontextText.substring(0, 200) + '…');
     if (kontextText) {
       system += `\n\n=== KURSKONTEXT — PRIMÄRE INFORMATIONSQUELLE ===
 ${kontextText}
@@ -113,10 +110,8 @@ WICHTIGE ANWEISUNG: Der obige Kurskontext ist deine einzige inhaltliche Quelle.
 - Erfinde keine Fakten, Zahlen, Namen, Telefonnummern, URLs oder Prozessschritte die dort nicht stehen.
 - Wenn der Kontext Prozesse beschreibt, gib diese vollständig und in korrekter Reihenfolge wieder.
 - Wenn der Kontext nicht genug Information für den Prompt enthält, weise darauf hin statt zu halluzinieren.`;
-      console.log('[ILIAS-Filler-SW] Systemprompt Länge nach Kontext:', system.length);
     }
   } else {
-    console.log('[ILIAS-Filler-SW] Kein Kontext angefordert (useKontext = false)');
   }
 
   if (provider === 'kiconnect') {

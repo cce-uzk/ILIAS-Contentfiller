@@ -293,15 +293,12 @@
 
     // Kontext-Info über Service Worker abrufen (chrome.storage nicht direkt im Content-Script)
     sendToBackground({ type: 'GET_KONTEXT_INFO' }).then(response => {
-      console.log('[ILIAS-Filler] Kontext-Info vom Service Worker:', response);
       if (!response || !response.success || !response.data) {
-        console.log('[ILIAS-Filler] Keine Kontext-Info erhalten');
         return;
       }
       const { dokumenteCount, manuellLength, gesamtZeichen } = response.data;
       const dokCount = (dokumenteCount || 0) + (manuellLength > 0 ? 1 : 0);
       if (dokCount === 0) {
-        console.log('[ILIAS-Filler] Kein Kontext hinterlegt, Checkbox bleibt versteckt');
         return;
       }
 
@@ -314,13 +311,10 @@
       cb.checked = (gespeichert !== '0');
 
       cb.addEventListener('change', () => {
-        console.log('[ILIAS-Filler] Kontext-Checkbox geändert auf:', cb.checked);
         sessionStorage.setItem('ilias-filler-use-kontext', cb.checked ? '1' : '0');
       });
 
-      console.log('[ILIAS-Filler] Kontext-Checkbox initialisiert, sichtbar, checked=', cb.checked);
     }).catch(err => {
-      console.log('[ILIAS-Filler] Kontext-Abfrage fehlgeschlagen:', err);
     });
   })();
 
@@ -473,7 +467,6 @@
       if (sessionStorage.getItem('ilias-filler-use-kontext') === '0') {
         useKontext = false;
       }
-      console.log('[ILIAS-Filler] useKontext final:', useKontext, '(Checkbox:', kontextCb?.checked, ', Session:', sessionStorage.getItem('ilias-filler-use-kontext'), ')');
       const response = await sendToBackground({
         type: 'CLAUDE_API_REQUEST',
         payload: {
@@ -1739,6 +1732,9 @@ ${items.map(i => i.xml).join('\n')}
         <input type="file" id="pool-datei-input" accept=".docx,.txt,.md"
           style="width:100%;font-size:11px;color:#ccc;margin-bottom:6px;">
         <span style="font-size:10px;color:#666;">Format: Jede Frage als eigener Absatz mit Antwortoptionen darunter.</span>
+        <div style="margin-top:6px;font-size:10px;color:#6ee7a0;background:#1a2a1a;border-left:2px solid #6ee7a0;padding:5px 8px;border-radius:3px;">
+          💡 Kein Fragenlimit — alle Fragen aus der Datei werden übersetzt (auch 90+).
+        </div>
       </div>
 
       <!-- Generieren-Button -->

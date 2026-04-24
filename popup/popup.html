@@ -15,7 +15,6 @@
   <div class="popup-tabs">
     <button class="popup-tab active" data-tab="einstellungen">⚙️ Einstellungen</button>
     <button class="popup-tab" data-tab="kontext">📚 Kontext</button>
-    <button class="popup-tab" data-tab="review">🔍 Code Review</button>
   </div>
 
   <!-- Tab: Einstellungen -->
@@ -130,53 +129,6 @@
     <button id="btn-kontext-loeschen" class="btn-secondary-sm" style="width:100%;margin-top:8px;">
       🗑 Gesamten Kontext löschen
     </button>
-
-  </div>
-  <div class="popup-body popup-tab-panel" id="panel-review">
-
-    <div class="field-group">
-      <label for="ip-range">IP-Bereich Prüfungsraum (EPC)</label>
-      <div class="input-row">
-        <input type="text" id="ip-range" class="text-input"
-          placeholder="z.B. 134.95.202.2-134.95.202.183">
-        <button id="btn-save-ip" title="IP-Range speichern">💾</button>
-      </div>
-      <span class="field-hint">Wird beim Ausführen der Prüfungseinstellungen automatisch gesetzt.</span>
-      <div id="ip-save-status" class="save-status" style="text-align:left;"></div>
-    </div>
-
-    <div class="review-hint">
-      Füge einen Code-Schnipsel ein den Claude generiert hat. Autor erklärt was er tun soll —
-      Critic prüft ob es auf ILIAS 9 funktionieren kann.
-    </div>
-
-    <div class="field-group">
-      <label for="review-code">Code-Schnipsel (JS)</label>
-      <textarea id="review-code" class="review-textarea"
-        placeholder="// Hier den Code einfügen…&#10;// z.B. eine einzelne Funktion aus pruefungsaudit.js"></textarea>
-    </div>
-
-    <div class="field-group">
-      <label for="review-context">Fehlerbeschreibung / Kontext <span class="label-optional">(optional)</span></label>
-      <textarea id="review-context" class="review-textarea review-textarea-sm"
-        placeholder="z.B. &quot;Erkennt Start und Ende nicht, obwohl sie in ILIAS 9 gesetzt sind.&quot;"></textarea>
-    </div>
-
-    <button id="btn-review" class="btn-primary">▶ Review starten</button>
-    <div id="review-status" class="save-status"></div>
-
-    <!-- Ergebnisse -->
-    <div id="review-result" style="display:none;">
-      <div class="review-agent-block" id="block-autor">
-        <div class="review-agent-label autor">📝 Autor — was soll der Code tun?</div>
-        <div class="review-agent-text" id="text-autor"></div>
-      </div>
-      <div class="review-agent-block" id="block-critic">
-        <div class="review-agent-label critic">🔍 Critic — was könnte schiefgehen?</div>
-        <div class="review-agent-text" id="text-critic"></div>
-      </div>
-      <div id="review-verdict" class="review-verdict"></div>
-    </div>
 
   </div>
 
