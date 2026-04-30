@@ -293,10 +293,22 @@ Multiple Choice (mehrere richtige Antworten):
   ~%-100%Falscher Distraktor 2
 }
 
-Lückentext mit Texteingabe (freie Antwort, mehrere korrekte Schreibweisen möglich):
-::Fragentitel::Der Begriff {=korrekte Antwort =Synonym =alternative Schreibweise} bezeichnet die Eigenschaft eines Systems.
+Lückentext mit Texteingabe (freie Antwort, mehrere korrekte Antworten NUR bei echten inhaltlichen Synonymen):
+::Fragentitel::Der Begriff {=Habitus =Disposition} bezeichnet bei Bourdieu die inkorporierten Verhaltensweisen.
 
-Lückentext mit Auswahllücke (Dropdown, genau eine korrekte Antwort):
+WICHTIG: Mehrere korrekte Antworten bei Textlücken NUR wenn echte inhaltliche Synonyme existieren.
+NIEMALS Schreibvarianten oder Tippfehler als alternative Antworten verwenden!
+Falsch: {=Universität =Universitat =Univärsität}
+Richtig: {=Weimarer Republik =Weimarer Verfassungsstaat}
+
+Freitextfrage (offene Antwort, manuelle Bewertung):
+::Fragentitel::Analysieren Sie den Begriff Habitus nach Bourdieu und erläutern Sie seine Bedeutung für die Reproduktion sozialer Ungleichheit. {}
+
+WICHTIG FÜR FREITEXTFRAGEN:
+- Leere geschweifte Klammern {} am Ende kennzeichnen eine Freitextfrage
+- Kein = und kein ~ in den Klammern
+- Geeignet für Analysefragen, Erörterungen, Transferfragen (hohe Taxonomiestufen)
+- Punktzahl wird manuell von Prüfer*innen vergeben
 ::Fragentitel::Die Politikwissenschaft unterscheidet zwischen {=normativer ~empirischer ~historischer ~komparativer} Forschung.
 
 Lückentext mit mehreren Lücken gemischt:

@@ -1132,19 +1132,22 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
         const mitSC   = document.getElementById('pool-typ-sc')?.checked;
         const mitMC   = document.getElementById('pool-typ-mc')?.checked;
         const mitLuecke = document.getElementById('pool-typ-luecke')?.checked;
+        const mitFreitext = document.getElementById('pool-typ-freitext')?.checked;
         const useKontext = document.getElementById('pool-kontext')?.checked || false;
 
         if (!thema) { ILIASFillerPanel.setStatus('⚠️ Bitte ein Thema eingeben.'); btn.disabled = false; btn.textContent = '✨ Fragen generieren & QTI erstellen'; return; }
-        if (!mitSC && !mitMC && !mitLuecke) { ILIASFillerPanel.setStatus('⚠️ Bitte mindestens einen Fragetyp auswählen.'); btn.disabled = false; btn.textContent = '✨ Fragen generieren & QTI erstellen'; return; }
+        if (!mitSC && !mitMC && !mitLuecke && !mitFreitext) { ILIASFillerPanel.setStatus('⚠️ Bitte mindestens einen Fragetyp auswählen.'); btn.disabled = false; btn.textContent = '✨ Fragen generieren & QTI erstellen'; return; }
 
         const typen = [];
         if (mitSC) typen.push('Single Choice');
         if (mitMC) typen.push('Multiple Choice');
         if (mitLuecke) typen.push('Lückentext');
+        if (mitFreitext) typen.push('Freitext');
 
-        const nurLueckentext = mitLuecke && !mitSC && !mitMC;
-        const nurMC = mitMC && !mitSC && !mitLuecke;
-        const nurSC = mitSC && !mitMC && !mitLuecke;
+        const nurLueckentext = mitLuecke && !mitSC && !mitMC && !mitFreitext;
+        const nurMC = mitMC && !mitSC && !mitLuecke && !mitFreitext;
+        const nurSC = mitSC && !mitMC && !mitLuecke && !mitFreitext;
+        const nurFreitext = mitFreitext && !mitSC && !mitMC && !mitLuecke;
 
         let frageTypAnweisung = '';
         if (nurLueckentext) {
@@ -1153,6 +1156,8 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
           frageTypAnweisung = `PFLICHT: Erstelle AUSSCHLIESSLICH Multiple Choice Fragen. KEIN Single Choice!\n`;
         } else if (nurSC) {
           frageTypAnweisung = `PFLICHT: Erstelle AUSSCHLIESSLICH Single Choice Fragen.\n`;
+        } else if (nurFreitext) {
+          frageTypAnweisung = `PFLICHT: Erstelle AUSSCHLIESSLICH Freitextfragen im GIFT-Format.\nFormat: ::Titel::Fragetext {}\nDie Fragen sollen hohe Taxonomiestufen ansprechen (Analysieren, Bewerten, Synthetisieren).\n`;
         } else {
           frageTypAnweisung = `Fragetypen mischen: ${typen.join(', ')}. Erstelle von jedem Typ etwa gleich viele Fragen.\n`;
         }
@@ -1181,7 +1186,8 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
         } else {
           rohText = await file.text();
         }
-        const prompt = `Übersetze die folgenden Fragen 1:1 in das Moodle GIFT-Format. Verändere die Fragen inhaltlich nicht. Erkenne den Fragetyp automatisch (SC, MC, Lückentext).\n\n${rohText}`;
+        const dateiPromptHinweis = document.getElementById('pool-datei-prompt')?.value.trim() || '';
+        const prompt = `Übersetze die folgenden Fragen ins Moodle GIFT-Format. Erkenne den Fragetyp automatisch (SC, MC, Lückentext, Wahr/Falsch).${dateiPromptHinweis ? '\n\nWichtige Hinweise zur Interpretation:\n' + dateiPromptHinweis : ''}\n\nFragen:\n${rohText}`;
         const response = await sendToBackground({
           type: 'CLAUDE_API_REQUEST',
           payload: { prompt, objectType: 'fragenpool', apiKey: settings.apiKey,
@@ -1263,7 +1269,7 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
     const bloecke = bereinigt.split(/\n\s*\n/).map(b => b.trim()).filter(b => b.length > 10);
 
     const items = [];
-    let scCount = 0, mcCount = 0, lueckeCount = 0;
+    let scCount = 0, mcCount = 0, lueckeCount = 0, freitextCount = 0;
 
     for (const block of bloecke) {
       const item = parseGiftBlock(block, items.length);
@@ -1272,6 +1278,7 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
         if (item.typ === 'SC') scCount++;
         else if (item.typ === 'MC') mcCount++;
         else if (item.typ === 'LUECKE') lueckeCount++;
+        else if (item.typ === 'FREITEXT') freitextCount++;
       }
     }
 
@@ -1284,6 +1291,7 @@ ${items.map(i => i.xml).join('\n')}
     if (scCount > 0) typenTeile.push(`${scCount}× SC`);
     if (mcCount > 0) typenTeile.push(`${mcCount}× MC`);
     if (lueckeCount > 0) typenTeile.push(`${lueckeCount}× Lückentext`);
+    if (freitextCount > 0) typenTeile.push(`${freitextCount}× Freitext`);
     const typenStat = typenTeile.join(', ');
 
     return { qtiXml, anzahlFragen: items.length, typenStat,
@@ -1340,6 +1348,11 @@ ${items.map(i => i.xml).join('\n')}
 
     const frageText = ohneKommentar.substring(0, gWhere).trim();
     const antwortBlock = ohneKommentar.substring(gWhere + 1, ohneKommentar.lastIndexOf('}')).trim();
+
+    // Freitext erkennen: leere {} am Ende des Fragetexts
+    if (antwortBlock.trim() === '') {
+      return buildFreitextItem(frageText, titel, idx);
+    }
 
     // Lückentext erkennen: {} kommt mitten im Satz vor (nicht am Ende als Antwortblock)
     // Lückentext hat KEINEN separaten Fragetext vor der ersten {
@@ -1451,6 +1464,44 @@ ${items.map(i => i.xml).join('\n')}
   </flow></presentation>
   <resprocessing><outcomes><decvar></decvar></outcomes>${respconditions}</resprocessing>
   ${feedbacks}
+</item>`
+    };
+  }
+
+  function buildFreitextItem(frageText, titel, idx) {
+    const ident = `il_99999_qst_${1000 + idx}`;
+    return {
+      typ: 'FREITEXT',
+      xml: `<item ident="${ident}" title="${escapeXml(titel)}" maxattempts="0">
+  <qticomment></qticomment>
+  <itemmetadata><qtimetadata>
+    <qtimetadatafield><fieldlabel>ILIAS_VERSION</fieldlabel><fieldentry>9.19.0</fieldentry></qtimetadatafield>
+    <qtimetadatafield><fieldlabel>QUESTIONTYPE</fieldlabel><fieldentry>TEXT QUESTION</fieldentry></qtimetadatafield>
+    <qtimetadatafield><fieldlabel>AUTHOR</fieldlabel><fieldentry>ILIAS Content Filler</fieldentry></qtimetadatafield>
+    <qtimetadatafield><fieldlabel>additional_cont_edit_mode</fieldlabel><fieldentry>default</fieldentry></qtimetadatafield>
+    <qtimetadatafield><fieldlabel>wordcounter</fieldlabel><fieldentry>1</fieldentry></qtimetadatafield>
+    <qtimetadatafield><fieldlabel>textrating</fieldlabel><fieldentry>ci</fieldentry></qtimetadatafield>
+    <qtimetadatafield><fieldlabel>matchcondition</fieldlabel><fieldentry>0</fieldentry></qtimetadatafield>
+    <qtimetadatafield><fieldlabel>termscoring</fieldlabel><fieldentry>YTowOnt9</fieldentry></qtimetadatafield>
+    <qtimetadatafield><fieldlabel>termrelation</fieldlabel><fieldentry>non</fieldentry></qtimetadatafield>
+    <qtimetadatafield><fieldlabel>specificfeedback</fieldlabel><fieldentry>non</fieldentry></qtimetadatafield>
+  </qtimetadata></itemmetadata>
+  <presentation label="${escapeXml(titel)}"><flow>
+    <material><mattext texttype="text/xhtml">&lt;p&gt;${escapeXml(frageText)}&lt;/p&gt;</mattext></material>
+    <response_str ident="TEXT" rcardinality="Ordered">
+      <render_fib fibtype="String" prompt="Box">
+        <response_label ident="A"></response_label>
+      </render_fib>
+    </response_str>
+  </flow></presentation>
+  <resprocessing scoremodel="HumanRater">
+    <outcomes>
+      <decvar varname="WritingScore" vartype="Integer" minvalue="0" maxvalue="10"></decvar>
+    </outcomes>
+    <respcondition>
+      <conditionvar><other>tutor_rated</other></conditionvar>
+    </respcondition>
+  </resprocessing>
 </item>`
     };
   }
@@ -1870,6 +1921,9 @@ ${items.map(i => i.xml).join('\n')}
           <label style="display:flex;align-items:center;gap:4px;font-size:11px;cursor:pointer;">
             <input type="checkbox" id="pool-typ-luecke" style="cursor:pointer;"> Lückentext
           </label>
+          <label style="display:flex;align-items:center;gap:4px;font-size:11px;cursor:pointer;">
+            <input type="checkbox" id="pool-typ-freitext" style="cursor:pointer;"> Freitext
+          </label>
         </div>
 
         <label id="pool-kontext-row" style="display:none;align-items:center;gap:8px;margin-top:8px;cursor:pointer;font-size:11px;color:#aad;">
@@ -1881,15 +1935,19 @@ ${items.map(i => i.xml).join('\n')}
       <!-- Datei-Modus -->
       <div id="pool-datei-bereich" style="display:none;">
         <div class="ilias-filler-hint" style="margin-bottom:8px;">
-          📄 Lade eine Word- oder Textdatei mit bereits formulierten Fragen hoch. Das Plugin überträgt sie 1:1 ins GIFT-Format und erstellt die QTI-Datei.
+          📄 Lade eine Word- oder Textdatei mit bereits formulierten Fragen hoch. Das Plugin überträgt sie ins GIFT-Format und erstellt die QTI-Datei.
         </div>
         <label class="ilias-filler-label" for="pool-datei-input">Datei (.docx oder .txt):</label>
         <input type="file" id="pool-datei-input" accept=".docx,.txt,.md"
           style="width:100%;font-size:11px;color:#ccc;margin-bottom:6px;">
-        <span style="font-size:10px;color:#666;">Format: Jede Frage als eigener Absatz mit Antwortoptionen darunter.</span>
-        <div style="margin-top:6px;font-size:10px;color:#6ee7a0;background:#1a2a1a;border-left:2px solid #6ee7a0;padding:5px 8px;border-radius:3px;">
+        <div style="margin-top:6px;font-size:10px;color:#6ee7a0;background:#1a2a1a;border-left:2px solid #6ee7a0;padding:5px 8px;border-radius:3px;margin-bottom:8px;">
           💡 Kein Fragenlimit — alle Fragen aus der Datei werden übersetzt (auch 90+).
         </div>
+        <label class="ilias-filler-label" for="pool-datei-prompt">
+          Interpretationshinweise für die KI <span style="font-weight:400;color:#777;">(optional)</span>
+        </label>
+        <textarea id="pool-datei-prompt" class="ilias-filler-textarea" style="min-height:55px;"
+          placeholder="z.B. &quot;Ergänze bei Wahr/Falsch-Fragen automatisch das Gegenteil.&quot; oder &quot;Behandle die Fragen als Lückentext.&quot; oder &quot;Behandle offene Fragen als Freitextfragen.&quot;"></textarea>
       </div>
 
       <!-- Generieren-Button -->
