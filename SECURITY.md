@@ -26,6 +26,13 @@ Wenn die KI-Funktion genutzt wird, sendet der Service Worker folgende Daten an d
 
 Die KI-Antwort wird zurück an den Browser gesendet und dort in ILIAS-Formularfelder eingefügt. Sie wird nicht anderweitig gespeichert oder weitergeleitet.
 
+**Was NICHT übertragen wird:**
+- ILIAS-Session-Cookies oder Session-IDs
+- Zugangsdaten (Benutzername, Passwort)
+- Persönliche Daten von Studierenden
+- ILIAS-interne Objekt-IDs oder Kursstrukturen
+- Bestehende ILIAS-Inhalte (bereits gespeicherte Kursinhalte, Texte anderer Nutzender)
+
 ---
 
 ## Session-Sicherheit
