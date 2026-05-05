@@ -24,12 +24,7 @@ Wenn die KI-Funktion genutzt wird, sendet der Service Worker folgende Daten an d
 - Den **Kurskontext** (falls vom Nutzenden hinterlegt)
 - Den **Systemprompt** des Plugins (nicht editierbar, im Quellcode einsehbar)
 
-**Was NICHT übertragen wird:**
-- ILIAS-Session-Cookies oder Session-IDs
-- Zugangsdaten (Benutzername, Passwort)
-- Persönliche Daten von Studierenden
-- ILIAS-interne Objekt-IDs oder Kursstrukturen
-- Bereits generierte Inhalte (nur Prompts, keine Antworten zurück)
+Die KI-Antwort wird zurück an den Browser gesendet und dort in ILIAS-Formularfelder eingefügt. Sie wird nicht anderweitig gespeichert oder weitergeleitet.
 
 ---
 
