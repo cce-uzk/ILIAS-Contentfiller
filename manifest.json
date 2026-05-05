@@ -43,7 +43,9 @@
     {
       "resources": [
         "panel/*",
-        "utils/*"
+        "utils/*",
+        "libs/pdf.worker.min.mjs",
+        "libs/pdf.min.mjs"
       ],
       "matches": [
         "*://*/*"

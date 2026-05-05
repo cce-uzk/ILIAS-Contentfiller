@@ -455,10 +455,39 @@ loadSettings();
       const result = await mammoth.extractRawText({ arrayBuffer });
       return result.value;
     }
+    if (name.endsWith('.pdf')) {
+      return await extrahierePdfText(file);
+    }
     if (name.endsWith('.txt') || name.endsWith('.md')) {
       return await file.text();
     }
-    throw new Error('Dateiformat nicht unterstützt. Bitte .docx, .txt oder .md verwenden.');
+    throw new Error('Dateiformat nicht unterstützt. Bitte .docx, .pdf, .txt oder .md verwenden.');
+  }
+
+  async function extrahierePdfText(file) {
+    const workerUrl = (typeof chrome !== 'undefined' && chrome.runtime)
+      ? chrome.runtime.getURL('libs/pdf.worker.min.mjs')
+      : '../libs/pdf.worker.min.mjs';
+
+    const pdfjsLib = await import('../libs/pdf.min.mjs');
+    pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
+
+    const arrayBuffer = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+    const teile = [];
+
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const content = await page.getTextContent();
+      const seitenText = content.items.map(item => item.str).join(' ');
+      teile.push(seitenText);
+    }
+
+    const text = teile.join('\n');
+    if (!text.trim()) {
+      throw new Error('Kein Text extrahierbar. Möglicherweise eine gescannte PDF — bitte als .docx oder .txt exportieren.');
+    }
+    return text;
   }
 
   function normalisiereText(text) {
