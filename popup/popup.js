@@ -10,46 +10,34 @@ const PROVIDER_META = {
     defaultModel:'',
     link:        'https://chat.kiconnect.nrw/app/api-docs/',
     linkText:    '🔵 KI:connect API Key generieren ↗',
-    info:        '✅ DSGVO-konform für NRW-Hochschulen. API Key + Modellname aus chat.kiconnect.nrw/app/api-docs/ — Modell bitte manuell eintragen (z.B. über /v1/models abrufen).',
-    infoClass:   'info-teal'
-  },
-  groq: {
-    label:       'Groq',
-    defaultModel:'llama-3.3-70b-versatile',
-    link:        'https://console.groq.com/keys',
-    linkText:    '🟢 Kostenlosen Groq API Key erstellen ↗',
-    info:        '✅ Kostenlos & schnell. Llama 3.3 70B — sehr gut für Deutsch. Empfehlung zum Einstieg.',
-    infoClass:   'info-green'
+    info:        '✅ DSGVO-konform für NRW-Hochschulen. Empfohlener Anbieter für den institutionellen Einsatz.',
+    infoClass:   'info-teal',
+    extern:      false
   },
   mistral: {
     label:       'Mistral AI',
     defaultModel:'mistral-small-latest',
     link:        'https://console.mistral.ai/api-keys/',
-    linkText:    '🔵 Mistral API Key erstellen ↗',
-    info:        '✅ Kostenfreies Kontingent verfügbar. Gute Qualität für europäische Hochschulkontexte.',
-    infoClass:   'info-blue'
+    linkText:    '⚪ Mistral API Key erstellen ↗',
+    info:        'ℹ️ Europäischer Anbieter (Frankreich). Kostenfreies Kontingent verfügbar.',
+    infoClass:   'info-blue',
+    extern:      true
   },
   openrouter: {
     label:       'OpenRouter',
     defaultModel:'mistralai/mistral-7b-instruct',
     link:        'https://openrouter.ai/keys',
     linkText:    '🟣 OpenRouter API Key erstellen ↗',
-    info:        'ℹ️ Zugang zu vielen Modellen (Llama, Mistral, Gemma…). Pay-per-use, sehr günstig.',
-    infoClass:   'info-purple'
-  },
-  anthropic: {
-    label:       'Claude (Anthropic)',
-    defaultModel:'claude-sonnet-4-20250514',
-    link:        'https://console.anthropic.com/api-keys',
-    linkText:    '🟠 Anthropic API Key erstellen ↗',
-    info:        'ℹ️ Beste Qualität, kostenpflichtig. Empfohlen wenn Credits vorhanden.',
-    infoClass:   'info-orange'
+    info:        'ℹ️ Zugang zu vielen Modellen. Anfragen werden über US-amerikanische Server geleitet.',
+    infoClass:   'info-purple',
+    extern:      true
   }
 };
 
 // Elemente
 const providerSelect   = document.getElementById('provider');
 const providerInfo     = document.getElementById('provider-info');
+const providerWarning  = document.getElementById('provider-warning');
 const providerLink     = document.getElementById('provider-link');
 const apiKeyInput      = document.getElementById('api-key');
 const toggleKeyBtn     = document.getElementById('toggle-key');
@@ -76,6 +64,10 @@ function updateProviderUI(provider) {
   customModelInput.placeholder = meta.defaultModel;
 
   statusProvider.textContent = meta.label;
+
+  // Sicherheitswarnung bei externen Anbietern
+  const warning = document.getElementById('provider-warning');
+  if (warning) warning.style.display = meta.extern ? 'block' : 'none';
 }
 
 providerSelect.addEventListener('change', () => {

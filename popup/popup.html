@@ -23,12 +23,14 @@
     <div class="field-group">
       <label for="provider">KI-Anbieter</label>
       <select id="provider" class="select-input">
-        <option value="kiconnect">🔵 KI:connect NRW (DSGVO-konform)</option>
-        <option value="groq">🟢 Groq — Llama 3.3 (kostenlos)</option>
-        <option value="mistral">⚪ Mistral AI</option>
+        <option value="kiconnect">🔵 KI:connect NRW (DSGVO-konform, empfohlen)</option>
+        <option value="mistral">⚪ Mistral AI (europäischer Anbieter)</option>
         <option value="openrouter">🟣 OpenRouter (viele Modelle)</option>
-        <option value="anthropic">🟠 Claude (Anthropic)</option>
       </select>
+    </div>
+
+    <div id="provider-warning" style="display:none;background:#2a1a1a;border-left:3px solid #f0a070;border-radius:4px;padding:8px 10px;font-size:11px;color:#f0a070;margin-bottom:8px;line-height:1.5;">
+      ⚠️ <strong>Hinweis:</strong> Dieser Anbieter liegt außerhalb der institutionellen KI-Infrastruktur der UzK. Anfragen und Inhalte werden an externe Server übertragen. Für den produktiven Einsatz wird KI:connect NRW empfohlen.
     </div>
 
     <div id="provider-info" class="provider-info"></div>

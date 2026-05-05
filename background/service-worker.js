@@ -1,18 +1,10 @@
 // background/service-worker.js
-// Multi-Provider KI-API Proxy — Claude, Groq, Mistral, OpenRouter
+// KI-API Proxy — KI:connect NRW, Mistral, OpenRouter
 
 const PROVIDERS = {
   kiconnect: {
     url: 'https://chat.kiconnect.nrw/api/v1/chat/completions',
     label: 'KI:connect NRW (DSGVO-konform)'
-  },
-  anthropic: {
-    url: 'https://api.anthropic.com/v1/messages',
-    label: 'Claude (Anthropic)'
-  },
-  groq: {
-    url: 'https://api.groq.com/openai/v1/chat/completions',
-    label: 'Groq (Llama 3.3 — kostenlos)'
   },
   mistral: {
     url: 'https://api.mistral.ai/v1/chat/completions',
@@ -25,9 +17,7 @@ const PROVIDERS = {
 };
 
 const DEFAULT_MODELS = {
-  kiconnect:  'gpt-4o',  // wird aktualisiert sobald Modellname bekannt
-  anthropic:  'claude-sonnet-4-20250514',
-  groq:       'llama-3.3-70b-versatile',
+  kiconnect:  'gpt-4o',
   mistral:    'mistral-small-latest',
   openrouter: 'mistralai/mistral-7b-instruct'
 };
@@ -90,7 +80,7 @@ async function handleReviewRequest({ system, prompt, apiKey, provider, customMod
 async function handleRequest({ prompt, objectType, apiKey, language, provider, customModel, useKontext }) {
   if (!apiKey) throw new Error('Kein API Key konfiguriert. Bitte im Popup eintragen.');
 
-  provider = provider || 'groq';
+  provider = provider || 'kiconnect';
   if (!PROVIDERS[provider]) throw new Error('Unbekannter Anbieter: ' + provider);
 
   const lang = language === 'en' ? 'English' : 'Deutsch';
@@ -118,11 +108,7 @@ WICHTIGE ANWEISUNG: Der obige Kurskontext ist deine einzige inhaltliche Quelle.
     return callOpenAICompatible({ provider, apiKey, model, system, prompt });
   }
 
-  if (provider === 'anthropic') {
-    return callAnthropic({ apiKey, model, system, prompt });
-  } else {
-    return callOpenAICompatible({ provider, apiKey, model, system, prompt });
-  }
+  return callOpenAICompatible({ provider, apiKey, model, system, prompt });
 }
 
 function ladeKontextText() {
@@ -140,29 +126,7 @@ function ladeKontextText() {
   });
 }
 
-// ── Anthropic ──────────────────────────────────────────────────────────────
-async function callAnthropic({ apiKey, model, system, prompt }) {
-  const res = await fetch(PROVIDERS.anthropic.url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-api-key': apiKey,
-      'anthropic-version': '2023-06-01',
-      'anthropic-dangerous-direct-browser-access': 'true'
-    },
-    body: JSON.stringify({
-      model,
-      max_tokens: 1500,
-      system,
-      messages: [{ role: 'user', content: prompt }]
-    })
-  });
-  await assertOK(res, 'Anthropic');
-  const data = await res.json();
-  return data.content[0].text;
-}
-
-// ── OpenAI-kompatible Anbieter (Groq, Mistral, OpenRouter) ─────────────────
+// ── OpenAI-kompatible Anbieter (KI:connect NRW, Mistral, OpenRouter) ──────────
 async function callOpenAICompatible({ provider, apiKey, model, system, prompt }) {
   const headers = {
     'Content-Type': 'application/json',
