@@ -999,9 +999,17 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
     // Alle anderen Formate: normaler Textread
     ILIASFillerPanel.setStatus('⏳ Lese Datei…');
     try {
-      const fileContent = await readFile(file);
-      const htmlContent = fileToHTML(fileContent, file.name);
+      let fileContent, htmlContent;
+      if (file.name.endsWith('.pdf')) {
+        ILIASFillerPanel.setStatus('⏳ Extrahiere PDF-Text…');
+        fileContent = await extrahierePdfText(file);
+        htmlContent = fileToHTML(fileContent, file.name);
+      } else {
+        fileContent = await readFile(file);
+        htmlContent = fileToHTML(fileContent, file.name);
+      }
       await insertContent(htmlContent, objectType);
+      ILIASFillerPanel.setStatus('✅ Datei eingefügt! Bitte Speichern klicken.');
     } catch (err) {
       ILIASFillerPanel.setStatus('❌ Datei-Fehler: ' + err.message);
     }
@@ -1179,10 +1187,13 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
         if (!fileInput?.files?.length) { ILIASFillerPanel.setStatus('⚠️ Bitte eine Datei auswählen.'); btn.disabled = false; btn.textContent = '✨ Fragen generieren & QTI erstellen'; return; }
         const file = fileInput.files[0];
         let rohText = '';
+        ILIASFillerPanel.setStatus('⏳ Lese Datei…');
         if (file.name.endsWith('.docx')) {
           const ab = await file.arrayBuffer();
           const result = await mammoth.extractRawText({ arrayBuffer: ab });
           rohText = result.value;
+        } else if (file.name.endsWith('.pdf')) {
+          rohText = await extrahierePdfText(file);
         } else {
           rohText = await file.text();
         }
@@ -1700,6 +1711,34 @@ ${items.map(i => i.xml).join('\n')}
     return Promise.resolve(window.mammoth || null);
   }
 
+  // PDF-Text extrahieren mit pdf.js (lokal gebündelt)
+  async function extrahierePdfText(file) {
+    try {
+      const workerUrl = chrome.runtime.getURL('libs/pdf.worker.min.mjs');
+      const pdfjsLib = await import(chrome.runtime.getURL('libs/pdf.min.mjs'));
+      pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
+
+      const arrayBuffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      const teile = [];
+
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        const seitenText = content.items.map(item => item.str).join(' ');
+        teile.push(seitenText);
+      }
+
+      const text = teile.join('\n').trim();
+      if (!text) {
+        throw new Error('Kein Text extrahierbar — möglicherweise eine gescannte PDF. Bitte als .docx oder .txt exportieren.');
+      }
+      return text;
+    } catch(e) {
+      throw new Error('PDF-Fehler: ' + e.message);
+    }
+  }
+
   function readFile(file) {
     return new Promise((resolve, reject) => {
       // Erst als UTF-8 versuchen
@@ -1937,8 +1976,8 @@ ${items.map(i => i.xml).join('\n')}
         <div class="ilias-filler-hint" style="margin-bottom:8px;">
           📄 Lade eine Word- oder Textdatei mit bereits formulierten Fragen hoch. Das Plugin überträgt sie ins GIFT-Format und erstellt die QTI-Datei.
         </div>
-        <label class="ilias-filler-label" for="pool-datei-input">Datei (.docx oder .txt):</label>
-        <input type="file" id="pool-datei-input" accept=".docx,.txt,.md"
+        <label class="ilias-filler-label" for="pool-datei-input">Datei (.docx, .txt oder .pdf):</label>
+        <input type="file" id="pool-datei-input" accept=".docx,.txt,.md,.pdf"
           style="width:100%;font-size:11px;color:#ccc;margin-bottom:6px;">
         <div style="margin-top:6px;font-size:10px;color:#6ee7a0;background:#1a2a1a;border-left:2px solid #6ee7a0;padding:5px 8px;border-radius:3px;margin-bottom:8px;">
           💡 Kein Fragenlimit — alle Fragen aus der Datei werden übersetzt (auch 90+).
@@ -2051,10 +2090,10 @@ ${items.map(i => i.xml).join('\n')}
     <!-- Datei Tab -->
     <div class="ilias-filler-tab-panel" id="ilias-tab-datei">
       <div class="ilias-filler-hint">
-        📄 Dateien (.txt, .md, .html, .docx) in den aktiven ILIAS-Editor einfügen.
+        📄 Dateien (.txt, .md, .html, .docx, .pdf) in den aktiven ILIAS-Editor einfügen.
       </div>
       <!-- File input versteckt, wird per JS getriggert -->
-      <input type="file" id="ilias-file-upload" accept=".txt,.md,.html,.htm,.docx"
+      <input type="file" id="ilias-file-upload" accept=".txt,.md,.html,.htm,.docx,.pdf"
         style="position:absolute;left:-9999px;opacity:0;width:1px;height:1px;">
       <!-- Sichtbarer Upload-Button -->
       <div id="ilias-file-drop-zone" style="
