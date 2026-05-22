@@ -40,6 +40,9 @@ Das Plugin erkennt automatisch den vorliegenden ILIAS-Objekttyp und bietet drei 
 
 ## Features im Überblick
 
+### ♿ UDL-Prinzipien
+Optionaler Toggle im KI-Tab für Kursseiten, Lernmodule und Aufgaben. Mit aktiviertem Toggle generiert die KI Inhalte nach den drei Prinzipien des Universal Design for Learning: Repräsentation (mehrere Darstellungsformen), Handlung & Ausdruck (Reflexionsfrage) und Engagement (Lebensweltbezug).
+
 ### 🎓 Prüfungssetup
 Setzt automatisch alle relevanten Prüfungseinstellungen für summative E-Klausuren: Testpasswort, Kiosk-Modus, Bearbeitungsdauer, IP-Filterung, Einleitungstext und mehr.
 
@@ -49,7 +52,7 @@ Liest aktuelle Einstellungen aus ILIAS aus und zeigt offene Punkte als strukturi
 ### 📝 Fragenpool-Generator
 Erstelle mehrere Prüfungsfragen auf einmal und exportiere sie direkt als QTI-ZIP für den ILIAS-Import:
 
-- **KI-Modus:** Thema eingeben, Anzahl (max. 10) und Fragetypen wählen (SC, MC, Lückentext) — optional mit Kurskontext als Grundlage
+- **KI-Modus:** Thema eingeben, Anzahl (max. 10) und Fragetypen wählen (SC, MC, Lückentext, Freitext, Zuordnung) — optional mit Kurskontext als Grundlage
 - **Datei-Modus:** Bereits formulierte Fragen aus Word oder Text 1:1 ins GIFT/QTI-Format übersetzen — kein Fragenlimit
 - Download als QTI-ZIP → direkt in ILIAS-Fragenpool importierbar — kein Zwischentool nötig
 
