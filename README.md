@@ -8,7 +8,7 @@
 > **A browser plugin for AI-assisted and datenschutzkonforme content creation in ILIAS**  
 > Developed at the Competence Center E-Learning (CCE) · Universität zu Köln
 
-**Compatible with:** ILIAS 8 & 9 | Chrome/Chromium  
+**Compatible with:** ILIAS 8 & 9 | Chrome/Chromium | Brave  
 **KI-Anbindung:** [KI:connect.nrw](https://ki.nrw) (GPT-4o, DSGVO-konform, kein eigener API-Key erforderlich)
 
 ---
@@ -30,15 +30,18 @@ Das Plugin erkennt automatisch den vorliegenden ILIAS-Objekttyp und bietet drei 
 | Objekttyp | Unterstützung |
 |-----------|--------------|
 | Lernmodule | ✅ Strukturiertes Formular mit Seitentypen, Lernziel, Zielgruppe |
-| Kursseiten | ✅ Freier Prompt mit Wortanzahl-Steuerung |
-| Wikis | ✅ |
-| Tests & Fragen | ✅ SC/MC mit automatischer Antwort-Eintragung |
+| Kursseiten | ✅ Freier Prompt mit Wortanzahl-Steuerung — Einfügen direkt aus Word/Textdokumenten |
+| Wikis | ✅ Freier Prompt mit Wortanzahl-Steuerung — Einfügen direkt aus Word/Textdokumenten |
+| Tests & Fragen | ✅ SC/MC, Lückentext und Zuordnungsaufgaben mit automatischer Antwort-Eintragung |
 | Aufgaben (Übungsmodul) | ✅ |
-| Prüfungseinstellungen | ✅ ~30 Parameter für summative E-Klausuren |
+| Prüfungseinstellungen | ✅ ~30 Parameter für summative E-Klausuren — Ausgabe eines Audits zur QS der Einstellungen |
 
 ---
 
 ## Features im Überblick
+
+### ♿ UDL-Prinzipien
+Optionaler Toggle im KI-Tab für Kursseiten, Lernmodule und Aufgaben. Mit aktiviertem Toggle generiert die KI Inhalte nach den drei Prinzipien des Universal Design for Learning: Repräsentation (mehrere Darstellungsformen), Handlung & Ausdruck (Reflexionsfrage) und Engagement (Lebensweltbezug).
 
 ### 🎓 Prüfungssetup
 Setzt automatisch alle relevanten Prüfungseinstellungen für summative E-Klausuren: Testpasswort, Kiosk-Modus, Bearbeitungsdauer, IP-Filterung, Einleitungstext und mehr.
@@ -49,7 +52,7 @@ Liest aktuelle Einstellungen aus ILIAS aus und zeigt offene Punkte als strukturi
 ### 📝 Fragenpool-Generator
 Erstelle mehrere Prüfungsfragen auf einmal und exportiere sie direkt als QTI-ZIP für den ILIAS-Import:
 
-- **KI-Modus:** Thema eingeben, Anzahl (max. 10) und Fragetypen wählen (SC, MC, Lückentext) — optional mit Kurskontext als Grundlage
+- **KI-Modus:** Thema eingeben, Anzahl (max. 10) und Fragetypen wählen (SC, MC, Lückentext, Freitext, Zuordnung) — optional mit Kurskontext als Grundlage
 - **Datei-Modus:** Bereits formulierte Fragen aus Word oder Text 1:1 ins GIFT/QTI-Format übersetzen — kein Fragenlimit
 - Download als QTI-ZIP → direkt in ILIAS-Fragenpool importierbar — kein Zwischentool nötig
 
@@ -63,16 +66,18 @@ Zwei-Agenten-System (Autor + Critic) zur Qualitätsprüfung von Plugin-Code übe
 
 ## Installation
 
-### Chrome / Chromium
+### Chrome / Chromium / Brave
 
 1. ZIP herunterladen und entpacken
-2. `chrome://extensions` öffnen
+2. `chrome://extensions` öffnen (in Brave: `brave://extensions`)
 3. **Entwicklermodus** aktivieren (oben rechts)
 4. **Entpackte Erweiterung laden** → Ordner `ilias-content-filler/` auswählen
 5. Plugin-Icon in der Toolbar anpinnen
 6. Im Popup: KI-Anbieter wählen und API Key eintragen
 
 > 💡 **Das Panel öffnen:** Das schwebende Panel erscheint automatisch auf befüllbaren Seiten. Falls es nicht sichtbar ist — den kleinen **✏️-Button unten rechts** auf der Seite anklicken.
+
+> 🦁 **Brave-Nutzer:** Brave ist Chromium-basiert und unterstützt das Plugin vollständig — inklusive aller KI-Funktionen über KI:connect.nrw. Die Kombination aus datenschutzorientiertem Browser und DSGVO-konformer KI-Anbindung unterstreicht den Ansatz digitaler Souveränität besonders gut.
 
 ### Firefox
 
@@ -91,7 +96,7 @@ Die KI-Generierung läuft über **KI:connect.nrw** — die vom Land NRW geförde
 - ✅ Für alle Beschäftigten an NRW-Hochschulen ohne eigene API-Schlüssel nutzbar
 - ✅ Auf der KI-Whitelist der Universität zu Köln
 
-Alternativ unterstützt das Plugin: Groq (Llama 3.3, kostenlos), Mistral AI, OpenRouter und die Anthropic Claude API.
+Alternativ unterstützt das Plugin: Mistral AI, OpenRouter und weitere OpenAI-kompatible Anbieter.
 
 ---
 
@@ -110,7 +115,7 @@ Alternativ unterstützt das Plugin: Groq (Llama 3.3, kostenlos), Mistral AI, Ope
 
 ```
 ilias-content-filler/
-├── manifest.json              Chrome MV3
+├── manifest.json              Chrome MV3 / Brave
 ├── manifest.firefox.json      Firefox MV2
 ├── background/
 │   └── service-worker.js      API-Proxy, KI-Kommunikation, Kontext-Verwaltung
