@@ -318,6 +318,16 @@
     });
   })();
 
+  // UDL-Toggle: nur für Objekttypen mit HTML-Inhalten einblenden
+  (function initUDLToggle() {
+    const udlRow = document.getElementById('ilias-ki-udl-row');
+    if (!udlRow) return;
+    const udlObjectTypes = ['kursseite', 'lernmodul', 'aufgabe', 'einleitung'];
+    if (udlObjectTypes.includes(objectType)) {
+      udlRow.style.display = 'flex';
+    }
+  })();
+
   document.getElementById('ilias-btn-generate').addEventListener('click', async () => {
     let prompt = '';
 
@@ -467,6 +477,7 @@
       if (sessionStorage.getItem('ilias-filler-use-kontext') === '0') {
         useKontext = false;
       }
+      const useUDL = !!(document.getElementById('ilias-ki-udl')?.checked);
       const response = await sendToBackground({
         type: 'CLAUDE_API_REQUEST',
         payload: {
@@ -476,7 +487,8 @@
           language: settings.language || 'de',
           provider: settings.provider || 'groq',
           customModel: settings.customModel || '',
-          useKontext
+          useKontext,
+          useUDL
         }
       });
 
@@ -1141,21 +1153,24 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
         const mitMC   = document.getElementById('pool-typ-mc')?.checked;
         const mitLuecke = document.getElementById('pool-typ-luecke')?.checked;
         const mitFreitext = document.getElementById('pool-typ-freitext')?.checked;
+        const mitZuordnung = document.getElementById('pool-typ-zuordnung')?.checked;
         const useKontext = document.getElementById('pool-kontext')?.checked || false;
 
         if (!thema) { ILIASFillerPanel.setStatus('⚠️ Bitte ein Thema eingeben.'); btn.disabled = false; btn.textContent = '✨ Fragen generieren & QTI erstellen'; return; }
-        if (!mitSC && !mitMC && !mitLuecke && !mitFreitext) { ILIASFillerPanel.setStatus('⚠️ Bitte mindestens einen Fragetyp auswählen.'); btn.disabled = false; btn.textContent = '✨ Fragen generieren & QTI erstellen'; return; }
+        if (!mitSC && !mitMC && !mitLuecke && !mitFreitext && !mitZuordnung) { ILIASFillerPanel.setStatus('⚠️ Bitte mindestens einen Fragetyp auswählen.'); btn.disabled = false; btn.textContent = '✨ Fragen generieren & QTI erstellen'; return; }
 
         const typen = [];
         if (mitSC) typen.push('Single Choice');
         if (mitMC) typen.push('Multiple Choice');
         if (mitLuecke) typen.push('Lückentext');
         if (mitFreitext) typen.push('Freitext');
+        if (mitZuordnung) typen.push('Zuordnung');
 
-        const nurLueckentext = mitLuecke && !mitSC && !mitMC && !mitFreitext;
-        const nurMC = mitMC && !mitSC && !mitLuecke && !mitFreitext;
-        const nurSC = mitSC && !mitMC && !mitLuecke && !mitFreitext;
-        const nurFreitext = mitFreitext && !mitSC && !mitMC && !mitLuecke;
+        const nurLueckentext = mitLuecke && !mitSC && !mitMC && !mitFreitext && !mitZuordnung;
+        const nurMC = mitMC && !mitSC && !mitLuecke && !mitFreitext && !mitZuordnung;
+        const nurSC = mitSC && !mitMC && !mitLuecke && !mitFreitext && !mitZuordnung;
+        const nurFreitext = mitFreitext && !mitSC && !mitMC && !mitLuecke && !mitZuordnung;
+        const nurZuordnung = mitZuordnung && !mitSC && !mitMC && !mitLuecke && !mitFreitext;
 
         let frageTypAnweisung = '';
         if (nurLueckentext) {
@@ -1166,8 +1181,14 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
           frageTypAnweisung = `PFLICHT: Erstelle AUSSCHLIESSLICH Single Choice Fragen.\n`;
         } else if (nurFreitext) {
           frageTypAnweisung = `PFLICHT: Erstelle AUSSCHLIESSLICH Freitextfragen im GIFT-Format.\nFormat: ::Titel::Fragetext {}\nDie Fragen sollen hohe Taxonomiestufen ansprechen (Analysieren, Bewerten, Synthetisieren).\n`;
+        } else if (nurZuordnung) {
+          frageTypAnweisung = `PFLICHT: Erstelle AUSSCHLIESSLICH Zuordnungsfragen (Matching). Kein GIFT-Format!\nJede Frage als einzeiliger JSON-Block:\n{"type":"matching","title":"Titel","question":"Fragetext","points":4,"pairs":[{"left":"Begriff 1","right":"Definition 1"},{"left":"Begriff 2","right":"Definition 2"},{"left":"Begriff 3","right":"Definition 3"},{"left":"Begriff 4","right":"Definition 4"}]}\nMindestens 4 Paare pro Frage. Jede Frage durch eine Leerzeile trennen.\n`;
         } else {
-          frageTypAnweisung = `Fragetypen mischen: ${typen.join(', ')}. Erstelle von jedem Typ etwa gleich viele Fragen.\n`;
+          const giftTypen = typen.filter(t => t !== 'Zuordnung');
+          frageTypAnweisung = `Fragetypen mischen: ${typen.join(', ')}.\n`;
+          if (giftTypen.length > 0) frageTypAnweisung += `${giftTypen.join(', ')}: im GIFT-Format ausgeben.\n`;
+          if (mitZuordnung) frageTypAnweisung += `Zuordnung: als einzeiligen JSON-Block (kein GIFT!) — {"type":"matching","title":"Titel","question":"Fragetext","points":4,"pairs":[{"left":"Begriff","right":"Definition"},...]}.\n`;
+          frageTypAnweisung += `Von jedem Typ etwa gleich viele Fragen. Jeden Block durch eine Leerzeile trennen.\n`;
         }
 
         const prompt = `${frageTypAnweisung}Thema: ${thema}.\nAnzahl: ${anzahl} Fragen.\nSchwierigkeitsgrad: mittel. Qualitätsregeln: gleiche Antwortlängen, plausible Distraktoren, keine Längenhinweise auf korrekte Antwort.`;
@@ -1280,7 +1301,7 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
     const bloecke = bereinigt.split(/\n\s*\n/).map(b => b.trim()).filter(b => b.length > 10);
 
     const items = [];
-    let scCount = 0, mcCount = 0, lueckeCount = 0, freitextCount = 0;
+    let scCount = 0, mcCount = 0, lueckeCount = 0, freitextCount = 0, matchingCount = 0;
 
     for (const block of bloecke) {
       const item = parseGiftBlock(block, items.length);
@@ -1290,6 +1311,7 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
         else if (item.typ === 'MC') mcCount++;
         else if (item.typ === 'LUECKE') lueckeCount++;
         else if (item.typ === 'FREITEXT') freitextCount++;
+        else if (item.typ === 'ZUORDNUNG') matchingCount++;
       }
     }
 
@@ -1303,6 +1325,7 @@ ${items.map(i => i.xml).join('\n')}
     if (mcCount > 0) typenTeile.push(`${mcCount}× MC`);
     if (lueckeCount > 0) typenTeile.push(`${lueckeCount}× Lückentext`);
     if (freitextCount > 0) typenTeile.push(`${freitextCount}× Freitext`);
+    if (matchingCount > 0) typenTeile.push(`${matchingCount}× Zuordnung`);
     const typenStat = typenTeile.join(', ');
 
     return { qtiXml, anzahlFragen: items.length, typenStat,
@@ -1347,6 +1370,17 @@ ${items.map(i => i.xml).join('\n')}
   }
 
   function parseGiftBlock(block, idx) {
+    // Zuordnungsfrage: JSON-Block mit type:"matching"
+    const trimmed = block.trim();
+    if (trimmed.startsWith('{')) {
+      try {
+        const json = JSON.parse(trimmed);
+        if (json.type === 'matching' && Array.isArray(json.pairs) && json.pairs.length > 0) {
+          return buildMatchingItem(json, idx);
+        }
+      } catch(e) {}
+    }
+
     // Titel extrahieren (::Titel::)
     let titel = 'Frage ' + (idx + 1);
     const titelMatch = block.match(/^::([^:]+)::/);
@@ -1398,6 +1432,83 @@ ${items.map(i => i.xml).join('\n')}
 
     if (istMC) return buildMCItem(frageText, antworten, titel, idx);
     else return buildSCItem(frageText, antworten, titel, idx);
+  }
+
+  function buildMatchingItem(json, idx) {
+    const ident  = `il_99999_qst_${1000 + idx}`;
+    const titel  = escapeXml(json.title  || `Zuordnung ${idx + 1}`);
+    const frage  = escapeXml(json.question || 'Ordnen Sie die Begriffe den Definitionen zu.');
+    const paare  = json.pairs;
+    const punktProPaar = (1 / paare.length).toFixed(2);
+
+    // Zufällige 5-stellige Idents — exakt wie ILIAS sie generiert
+    function randId(used) {
+      let id;
+      do { id = Math.floor(10000 + Math.random() * 89999); } while (used.has(id));
+      used.add(id);
+      return id;
+    }
+    const used = new Set();
+    const termIds = paare.map(() => randId(used));  // Terme (left)
+    const defIds  = paare.map(() => randId(used));  // Definitionen (right)
+
+    // match_group = alle Def-Idents (kommagetrennt) — nur Terme bekommen match_group
+    const matchGroup = defIds.join(',');
+
+    const termLabels = paare.map((p, i) =>
+      `<response_label ident="${termIds[i]}" match_max="1" match_group="${matchGroup}">` +
+      `<material><mattext texttype="text/plain">${escapeXml(p.left)}</mattext></material>` +
+      `</response_label>`
+    ).join('');
+
+    const defLabels = paare.map((p, i) =>
+      `<response_label ident="${defIds[i]}">` +
+      `<material><mattext texttype="text/plain">${escapeXml(p.right)}</mattext></material>` +
+      `</response_label>`
+    ).join('');
+
+    // Scoring: varsubset mit "defId,termId" — Definition zuerst, dann Term (ILIAS-Konvention)
+    const respconditions = paare.map((_, i) =>
+      `<respcondition continue="Yes">` +
+      `<conditionvar><varsubset respident="MQ">${defIds[i]},${termIds[i]}</varsubset></conditionvar>` +
+      `<setvar action="Add">${punktProPaar}</setvar>` +
+      `<displayfeedback feedbacktype="Response" linkrefid="correct_${defIds[i]}_${termIds[i]}"/>` +
+      `</respcondition>`
+    ).join('');
+
+    const feedbacks = paare.map((_, i) =>
+      `<itemfeedback ident="correct_${defIds[i]}_${termIds[i]}" view="All">` +
+      `<flow_mat><material><mattext></mattext></material></flow_mat>` +
+      `</itemfeedback>`
+    ).join('');
+
+    return {
+      typ: 'ZUORDNUNG',
+      xml: `<item ident="${ident}" title="${titel}" maxattempts="0">
+<qticomment></qticomment>
+<itemmetadata><qtimetadata>
+<qtimetadatafield><fieldlabel>ILIAS_VERSION</fieldlabel><fieldentry>9.19.0</fieldentry></qtimetadatafield>
+<qtimetadatafield><fieldlabel>QUESTIONTYPE</fieldlabel><fieldentry>MATCHING QUESTION</fieldentry></qtimetadatafield>
+<qtimetadatafield><fieldlabel>AUTHOR</fieldlabel><fieldentry>ILIAS Content Filler</fieldentry></qtimetadatafield>
+<qtimetadatafield><fieldlabel>shuffle</fieldlabel><fieldentry>0</fieldentry></qtimetadatafield>
+<qtimetadatafield><fieldlabel>thumb_geometry</fieldlabel><fieldentry>100</fieldentry></qtimetadatafield>
+<qtimetadatafield><fieldlabel>matching_mode</fieldlabel><fieldentry>1:1</fieldentry></qtimetadatafield>
+</qtimetadata></itemmetadata>
+<presentation label="${titel}"><flow>
+<material><mattext texttype="text/xhtml">&lt;p&gt;${frage}&lt;/p&gt;</mattext></material>
+<response_grp ident="MQ" rcardinality="Multiple">
+<render_choice shuffle="No">
+${termLabels}${defLabels}
+</render_choice>
+</response_grp>
+</flow></presentation>
+<resprocessing>
+<outcomes><decvar></decvar></outcomes>
+${respconditions}
+</resprocessing>
+${feedbacks}
+</item>`
+    };
   }
 
   function buildSCItem(frageText, antworten, titel, idx) {
@@ -1899,6 +2010,10 @@ ${items.map(i => i.xml).join('\n')}
         <input type="checkbox" id="ilias-ki-kontext" style="width:13px;height:13px;cursor:pointer;">
         <span id="ilias-ki-kontext-label">📚 Kurskontext nutzen</span>
       </label>
+      <label id="ilias-ki-udl-row" style="display:none;align-items:center;gap:8px;margin:4px 0 8px 0;cursor:pointer;font-size:11px;color:#ada;">
+        <input type="checkbox" id="ilias-ki-udl" style="width:13px;height:13px;cursor:pointer;">
+        <span title="Repräsentation · Handlung &amp; Ausdruck · Engagement">♿ UDL-Prinzipien anwenden</span>
+      </label>
       <button id="ilias-btn-generate" class="ilias-filler-btn ilias-filler-btn-primary">✨ Generieren</button>
     </div>
 
@@ -1962,6 +2077,9 @@ ${items.map(i => i.xml).join('\n')}
           </label>
           <label style="display:flex;align-items:center;gap:4px;font-size:11px;cursor:pointer;">
             <input type="checkbox" id="pool-typ-freitext" style="cursor:pointer;"> Freitext
+          </label>
+          <label style="display:flex;align-items:center;gap:4px;font-size:11px;cursor:pointer;">
+            <input type="checkbox" id="pool-typ-zuordnung" style="cursor:pointer;"> Zuordnung
           </label>
         </div>
 

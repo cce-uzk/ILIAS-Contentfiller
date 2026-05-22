@@ -77,7 +77,7 @@ async function handleReviewRequest({ system, prompt, apiKey, provider, customMod
   }
 }
 
-async function handleRequest({ prompt, objectType, apiKey, language, provider, customModel, useKontext }) {
+async function handleRequest({ prompt, objectType, apiKey, language, provider, customModel, useKontext, useUDL }) {
   if (!apiKey) throw new Error('Kein API Key konfiguriert. Bitte im Popup eintragen.');
 
   provider = provider || 'kiconnect';
@@ -86,6 +86,23 @@ async function handleRequest({ prompt, objectType, apiKey, language, provider, c
   const lang = language === 'en' ? 'English' : 'Deutsch';
   let system = buildSystemPrompt(objectType, lang);
   const model  = customModel || DEFAULT_MODELS[provider];
+
+  // UDL-Erweiterung an Systemprompt anhängen
+  if (useUDL) {
+    system += `
+
+=== UNIVERSAL DESIGN FOR LEARNING (UDL) ===
+Gestalte den Inhalt nach den drei UDL-Prinzipien:
+
+1. REPRÄSENTATION: Stelle den Inhalt auf mehr als eine Weise dar — ergänze Fließtext durch eine strukturierte Liste, eine Tabelle oder ein konkretes Beispiel.
+
+2. HANDLUNG & AUSDRUCK: Füge am Ende einen Abschnitt <h3>Zum Nachdenken</h3> mit einer offenen Reflexionsfrage ein, die Lernende einlädt, sich aktiv mit dem Inhalt auseinanderzusetzen.
+
+3. ENGAGEMENT: Stelle zu Beginn einen Bezug zur Lebenswelt oder Berufspraxis der Lernenden her — erkläre kurz, warum das Thema relevant ist.
+
+Halte dabei die HTML-Struktur bei und verwende semantisch sinnvolle Elemente.
+=== ENDE UDL ===`;
+  }
 
   // Kontext aus Storage laden und an Systemprompt anhängen
   if (useKontext) {
@@ -295,7 +312,17 @@ QUALITÄTSREGELN:
 - Alle Fragen und Antworten konsequent auf ${lang} — kein Sprachmix
 - Ausschließlich GIFT ausgeben — kein erklärender Text davor oder danach
 - Wenn Kurskontext vorhanden: ausschließlich daraus inhaltlich schöpfen
-- STRIKT: Wenn Lückentext angefordert wird, NUR Lückentext generieren — kein SC als Ersatz!`
+- STRIKT: Wenn Lückentext angefordert wird, NUR Lückentext generieren — kein SC als Ersatz!
+
+Zuordnungsfrage (Matching, 1:1):
+Zuordnungsfragen werden NICHT im GIFT-Format ausgegeben, sondern als einzeiliger kompakter JSON-Block:
+{"type":"matching","title":"Fragentitel","question":"Fragetext","points":4,"pairs":[{"left":"Begriff 1","right":"Definition 1"},{"left":"Begriff 2","right":"Definition 2"},{"left":"Begriff 3","right":"Definition 3"},{"left":"Begriff 4","right":"Definition 4"}]}
+REGELN FÜR ZUORDNUNGSFRAGEN:
+- Immer mindestens 4 Paare pro Frage
+- points = Anzahl der Paare (1 Punkt pro korrektem Paar)
+- Jedes JSON-Objekt auf einer einzigen Zeile — kein Zeilenumbruch innerhalb des JSON!
+- Jede Frage (GIFT oder JSON) durch eine Leerzeile vom nächsten Block trennen
+- Wenn Zuordnung mit anderen Typen gemischt: SC/MC/Lücke weiter als GIFT, Zuordnung als JSON`
   };
   return prompts[objectType] || prompts.kursseite;
 }
