@@ -36,12 +36,6 @@ Das Plugin erkennt automatisch den vorliegenden ILIAS-Objekttyp und bietet drei 
 | Tests & Fragen | ✅ SC/MC, Lückentext und Zuordnungsaufgaben mit automatischer Antwort-Eintragung |
 | Aufgaben (Übungsmodul) | ✅ |
 | Prüfungseinstellungen | ✅ ~30 Parameter für summative E-Klausuren — Ausgabe eines Audits zur QS der Einstellungen |
-=======
-| Kursseiten | ✅ Freier Prompt mit Wortanzahl-Steuerung |Einfpgen direkt aus word /textdokumenten
-| Wikis | ✅ | Freier Prompt mit Wortanzahl-Steuerung |Einfpgen direkt aus word /textdokumenten
-| Tests & Fragen | ✅ SC/MC, Lückentext und Zuordnungsaufgaben mit automatischer Antwort-Eintragung
-| Prüfungseinstellungen | ✅ ~30 Parameter für summative E-Klausuren | Ausgabe eines Audits zur QS der Einstellungen
->>>>>>> 6c8b07cb5fed917ab9616206aaf12a0001bea2f3
 
 ---
 
