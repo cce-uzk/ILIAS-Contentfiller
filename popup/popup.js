@@ -4,6 +4,181 @@ const storageApi = typeof browser !== 'undefined' ? browser.storage.local : chro
 const get = keys => new Promise(r => storageApi.get(keys, r));
 const set = obj  => new Promise(r => storageApi.set(obj, r));
 
+// ── Übersetzungen / Translations ─────────────────────────────────────────────
+
+const TRANSLATIONS = {
+  de: {
+    // Tabs
+    tab_settings: '⚙️ Einstellungen',
+    tab_context:  '📚 Kontext',
+    // Einstellungen-Tab — Labels
+    label_provider:          'KI-Anbieter',
+    label_apikey:            'API Key',
+    label_model:             'Modell',
+    label_model_optional:    '(optional — leer = Standard)',
+    label_language:          'Sprache der KI-Inhalte',
+    lang_de:                 'Deutsch',
+    lang_en:                 'English',
+    label_autosave:          'Automatisch speichern nach Einfügen',
+    toggle_key_title:        'Anzeigen/Verbergen',
+    // Einstellungen-Tab — Buttons & Abschnitte
+    btn_save:       '💾 Einstellungen speichern',
+    section_backup: '🔑 Einstellungen sichern & wiederherstellen',
+    btn_export:     '📋 Exportieren',
+    btn_import:     '📥 Importieren',
+    export_placeholder: 'Hier erscheint dein Export-Code — oder füge einen Import-Code ein…',
+    // Status-Leiste
+    status_apikey_label:   'API Key',
+    status_provider_label: 'Anbieter',
+    // Provider-Warnung
+    provider_warning: '⚠️ <strong>Hinweis:</strong> Dieser Anbieter liegt außerhalb der institutionellen KI-Infrastruktur der UzK. Anfragen und Inhalte werden an externe Server übertragen. Für den produktiven Einsatz wird KI:connect NRW empfohlen.',
+    // Kontext-Tab
+    kontext_hint: '📚 <strong>Kurskontext für die KI:</strong> Lade Dokumente hoch oder gib Text ein, der als Hintergrundwissen bei jeder KI-Generierung mitgeschickt wird. So bleibt die KI fachlich und thematisch an deinem Material.',
+    label_kontext_datei:          'Dokument hinzufügen',
+    label_kontext_datei_optional: '(Word .docx oder Text .txt)',
+    field_hint_kontext:  'Vollständiger Text wird gespeichert (Gesamtlimit: 40.000 Zeichen). Unterstützt: .docx, .txt, .md, .pdf (Text-PDFs)',
+    field_hint_kontext2: 'Vollständiger Text wird gespeichert (Gesamtlimit: 40.000 Zeichen).',
+    label_kontext_manuell:          'Freier Kontext',
+    label_kontext_manuell_optional: '(optional)',
+    kontext_manuell_placeholder: 'Zum Beispiel: Vorlesungsgliederung, Kernbegriffe, fachliche Schwerpunkte…',
+    btn_kontext_save:    '💾 Kontext speichern',
+    section_saved_docs:  '📂 Hinterlegte Dokumente',
+    btn_kontext_delete:  '🗑 Gesamten Kontext löschen',
+    // Dynamische Strings
+    apikey_set:             '✅ Gesetzt',
+    apikey_missing:         '❌ Fehlt',
+    model_default_prefix:   'Standard: ',
+    saved:                  '✅ Gespeichert!',
+    no_export:              '⚠️ Keine Einstellungen zum Exportieren gefunden.',
+    export_copied:          '✅ Export-Code kopiert! Sicher aufbewahren.',
+    export_shown:           '✅ Export-Code angezeigt — bitte kopieren.',
+    import_paste:           '⚠️ Bitte Export-Code ins Textfeld einfügen.',
+    import_ok_prefix:       '✅ Wiederhergestellt! (Export vom ',
+    import_ok_suffix:       ')',
+    import_err:             '❌ Ungültiger Code: ',
+    models_enter_key:       '⚠️ Bitte zuerst API Key eintragen.',
+    models_fetch_err:       '❌ Abruf fehlgeschlagen: ',
+    models_none:            'Keine Modelle gefunden',
+    review_no_key:          '⚠️ Bitte zuerst im Tab "Einstellungen" einen API Key hinterlegen.',
+    review_no_code:         '⚠️ Bitte Code einfügen.',
+    review_author:          '⏳ Autor analysiert…',
+    review_critic:          '⏳ Critic prüft…',
+    review_start:           '▶ Review starten',
+    verdict_ok:    '✔ Critic sieht keine kritischen Probleme. Code kann getestet werden.',
+    verdict_error: '⚠ Wahrscheinliche Fehlerursache gefunden — bitte vor dem Testen an Claude weitergeben.',
+    verdict_warn:  '~ Anmerkungen vorhanden, aber keine klare Fehlerursache — selbst entscheiden.',
+    kontext_empty:          'Noch keine Dokumente hinterlegt.',
+    kontext_loading_prefix: '⏳ Lese Datei ',
+    kontext_loading_suffix: '…',
+    kontext_saving:         '⏳ Speichere…',
+    kontext_saved:          '✅ Kontext gespeichert!',
+    kontext_limit:          '⚠️ Gesamt-Limit (40.000 Z.) überschritten — bitte ein Dokument entfernen.',
+    kontext_deleted:        '🗑 Kontext gelöscht.',
+    kontext_doc_removed:    '🗑 Dokument entfernt.',
+    kontext_confirm_delete: 'Gesamten Kontext wirklich löschen?',
+    kontext_total_prefix:   'Gesamt: ',
+    kontext_total_suffix:   ' Zeichen',
+  },
+  en: {
+    // Tabs
+    tab_settings: '⚙️ Settings',
+    tab_context:  '📚 Context',
+    // Settings tab — Labels
+    label_provider:          'AI Provider',
+    label_apikey:            'API Key',
+    label_model:             'Model',
+    label_model_optional:    '(optional — empty = default)',
+    label_language:          'Language of AI Content',
+    lang_de:                 'German',
+    lang_en:                 'English',
+    label_autosave:          'Auto-save after inserting',
+    toggle_key_title:        'Show/Hide',
+    // Settings tab — Buttons & sections
+    btn_save:       '💾 Save Settings',
+    section_backup: '🔑 Backup & Restore Settings',
+    btn_export:     '📋 Export',
+    btn_import:     '📥 Import',
+    export_placeholder: 'Your export code appears here — or paste an import code…',
+    // Status bar
+    status_apikey_label:   'API Key',
+    status_provider_label: 'Provider',
+    // Provider warning
+    provider_warning: '⚠️ <strong>Note:</strong> This provider is outside the UzK institutional AI infrastructure. Requests and content are transmitted to external servers. KI:connect NRW is recommended for productive use.',
+    // Context tab
+    kontext_hint: '📚 <strong>Course Context for AI:</strong> Upload documents or enter text to be included as background knowledge with every AI generation. This keeps the AI focused on your specific subject matter.',
+    label_kontext_datei:          'Add Document',
+    label_kontext_datei_optional: '(Word .docx or Text .txt)',
+    field_hint_kontext:  'Full text is saved (total limit: 40,000 characters). Supported: .docx, .txt, .md, .pdf (text-based PDFs)',
+    field_hint_kontext2: 'Full text is saved (total limit: 40,000 characters).',
+    label_kontext_manuell:          'Free Context',
+    label_kontext_manuell_optional: '(optional)',
+    kontext_manuell_placeholder: 'For example: course outline, key concepts, subject-specific focus areas…',
+    btn_kontext_save:    '💾 Save Context',
+    section_saved_docs:  '📂 Saved Documents',
+    btn_kontext_delete:  '🗑 Delete All Context',
+    // Dynamic strings
+    apikey_set:             '✅ Set',
+    apikey_missing:         '❌ Missing',
+    model_default_prefix:   'Default: ',
+    saved:                  '✅ Saved!',
+    no_export:              '⚠️ No settings found to export.',
+    export_copied:          '✅ Export code copied! Keep it safe.',
+    export_shown:           '✅ Export code shown — please copy it.',
+    import_paste:           '⚠️ Please paste an export code into the text field.',
+    import_ok_prefix:       '✅ Restored! (Export from ',
+    import_ok_suffix:       ')',
+    import_err:             '❌ Invalid code: ',
+    models_enter_key:       '⚠️ Please enter an API key first.',
+    models_fetch_err:       '❌ Fetch failed: ',
+    models_none:            'No models found',
+    review_no_key:          '⚠️ Please set an API key first in the "Settings" tab.',
+    review_no_code:         '⚠️ Please paste code.',
+    review_author:          '⏳ Author analyzing…',
+    review_critic:          '⏳ Critic reviewing…',
+    review_start:           '▶ Start Review',
+    verdict_ok:    '✔ Critic found no critical issues. Code can be tested.',
+    verdict_error: '⚠ Probable root cause found — please share with Claude before testing.',
+    verdict_warn:  '~ Notes available, but no clear root cause — use your own judgment.',
+    kontext_empty:          'No documents saved yet.',
+    kontext_loading_prefix: '⏳ Reading file ',
+    kontext_loading_suffix: '…',
+    kontext_saving:         '⏳ Saving…',
+    kontext_saved:          '✅ Context saved!',
+    kontext_limit:          '⚠️ Total limit (40,000 chars) exceeded — please remove a document.',
+    kontext_deleted:        '🗑 Context deleted.',
+    kontext_doc_removed:    '🗑 Document removed.',
+    kontext_confirm_delete: 'Really delete all context?',
+    kontext_total_prefix:   'Total: ',
+    kontext_total_suffix:   ' characters',
+  }
+};
+
+let currentLang = 'de';
+const t = key => (TRANSLATIONS[currentLang] || TRANSLATIONS.de)[key] || key;
+
+function applyTranslations(lang) {
+  currentLang = lang;
+  const tr = TRANSLATIONS[lang] || TRANSLATIONS.de;
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const val = tr[el.dataset.i18n];
+    if (val !== undefined) el.textContent = val;
+  });
+  document.querySelectorAll('[data-i18n-html]').forEach(el => {
+    const val = tr[el.dataset.i18nHtml];
+    if (val !== undefined) el.innerHTML = val;
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+    const val = tr[el.dataset.i18nPlaceholder];
+    if (val !== undefined) el.placeholder = val;
+  });
+  document.querySelectorAll('[data-i18n-title]').forEach(el => {
+    const val = tr[el.dataset.i18nTitle];
+    if (val !== undefined) el.title = val;
+  });
+}
+
+// ── Provider-Metadaten ────────────────────────────────────────────────────────
+
 const PROVIDER_META = {
   kiconnect: {
     label:       'KI:connect NRW',
@@ -34,7 +209,8 @@ const PROVIDER_META = {
   }
 };
 
-// Elemente
+// ── Elemente ──────────────────────────────────────────────────────────────────
+
 const providerSelect   = document.getElementById('provider');
 const providerInfo     = document.getElementById('provider-info');
 const providerWarning  = document.getElementById('provider-warning');
@@ -60,22 +236,29 @@ function updateProviderUI(provider) {
   providerLink.href        = meta.link;
   providerLink.textContent = meta.linkText;
 
-  defaultModelHint.textContent = 'Standard: ' + meta.defaultModel;
+  defaultModelHint.textContent = t('model_default_prefix') + meta.defaultModel;
   customModelInput.placeholder = meta.defaultModel;
 
   statusProvider.textContent = meta.label;
 
-  // Sicherheitswarnung bei externen Anbietern
-  const warning = document.getElementById('provider-warning');
-  if (warning) warning.style.display = meta.extern ? 'block' : 'none';
+  if (providerWarning) providerWarning.style.display = meta.extern ? 'block' : 'none';
 }
 
 providerSelect.addEventListener('change', () => {
   updateProviderUI(providerSelect.value);
 });
 
+// Sprache sofort beim Umschalten anwenden (vor dem Speichern)
+langRadios.forEach(r => {
+  r.addEventListener('change', () => {
+    if (r.checked) {
+      applyTranslations(r.value);
+      updateProviderUI(providerSelect.value); // Model-Hint neu rendern
+    }
+  });
+});
+
 async function loadSettings() {
-  // Robuster Storage-Aufruf mit Fehlerbehandlung
   let result = {};
   try {
     result = await get(['apiKey', 'autoSave', 'language', 'provider', 'customModel']);
@@ -83,11 +266,15 @@ async function loadSettings() {
     console.error('Storage Fehler:', e);
   }
 
+  // Sprache zuerst setzen, damit t() für nachfolgende UI-Updates korrekt arbeitet
+  const lang = result.language || 'de';
+  currentLang = lang;
+  langRadios.forEach(r => { if (r.value === lang) r.checked = true; });
+
   const provider = result.provider || 'kiconnect';
   providerSelect.value = provider;
   updateProviderUI(provider);
 
-  // API Key laden und anzeigen
   if (result.apiKey && result.apiKey.length > 0) {
     apiKeyInput.value = result.apiKey;
     setApiKeyStatus(true);
@@ -98,16 +285,16 @@ async function loadSettings() {
 
   autoSaveCb.checked = !!result.autoSave;
 
-  const lang = result.language || 'de';
-  langRadios.forEach(r => { if (r.value === lang) r.checked = true; });
-
   if (result.customModel) customModelInput.value = result.customModel;
   const ipRangeEl = document.getElementById('ip-range');
   if (ipRangeEl && result.ipRange) ipRangeEl.value = result.ipRange;
+
+  // Alle statischen UI-Texte übersetzen
+  applyTranslations(lang);
 }
 
 function setApiKeyStatus(hasKey) {
-  statusApiKey.textContent = hasKey ? '✅ Gesetzt' : '❌ Fehlt';
+  statusApiKey.textContent = hasKey ? t('apikey_set') : t('apikey_missing');
   statusApiKey.className   = 'status-badge ' + (hasKey ? 'ok' : 'miss');
 }
 
@@ -124,7 +311,7 @@ saveBtn.addEventListener('click', async () => {
   setApiKeyStatus(!!apiKey);
   statusProvider.textContent = PROVIDER_META[provider]?.label || provider;
 
-  saveStatus.textContent = '✅ Gespeichert!';
+  saveStatus.textContent = t('saved');
   setTimeout(() => { saveStatus.textContent = ''; }, 2000);
 });
 
@@ -135,14 +322,15 @@ toggleKeyBtn.addEventListener('click', () => {
 
 apiKeyInput.addEventListener('keydown', e => { if (e.key === 'Enter') saveBtn.click(); });
 
-// Modelle abrufen (nur für KI:connect sichtbar)
+// ── Modelle abrufen ───────────────────────────────────────────────────────────
+
 const fetchModelsBtn = document.getElementById('btn-fetch-models');
 const modelList      = document.getElementById('model-list');
 
 if (fetchModelsBtn) {
   fetchModelsBtn.addEventListener('click', async () => {
     const apiKey = apiKeyInput.value.trim();
-    if (!apiKey) { saveStatus.textContent = '⚠️ Bitte zuerst API Key eintragen.'; return; }
+    if (!apiKey) { saveStatus.textContent = t('models_enter_key'); return; }
 
     fetchModelsBtn.textContent = '⏳';
     fetchModelsBtn.disabled = true;
@@ -158,7 +346,7 @@ if (fetchModelsBtn) {
       modelList.style.display = 'block';
       modelList.innerHTML = models.length > 0
         ? models.map(m => `<span class="model-chip" data-model="${m}">${m}</span>`).join('')
-        : '<span style="color:#aaa;font-size:11px;">Keine Modelle gefunden</span>';
+        : `<span style="color:#aaa;font-size:11px;">${t('models_none')}</span>`;
 
       modelList.querySelectorAll('.model-chip').forEach(chip => {
         chip.addEventListener('click', () => {
@@ -168,7 +356,7 @@ if (fetchModelsBtn) {
         });
       });
     } catch(e) {
-      saveStatus.textContent = '❌ Abruf fehlgeschlagen: ' + e.message;
+      saveStatus.textContent = t('models_fetch_err') + e.message;
     } finally {
       fetchModelsBtn.textContent = '🔍';
       fetchModelsBtn.disabled = false;
@@ -185,12 +373,12 @@ providerSelect.addEventListener('change', () => {
 });
 
 
-// ── Export / Import ──────────────────────────────────────────────────────────
+// ── Export / Import ───────────────────────────────────────────────────────────
 
 document.getElementById('btn-export').addEventListener('click', async () => {
   const result = await get(['apiKey', 'autoSave', 'language', 'provider', 'customModel']);
   if (!result.apiKey) {
-    saveStatus.textContent = '⚠️ Keine Einstellungen zum Exportieren gefunden.';
+    saveStatus.textContent = t('no_export');
     return;
   }
   const exportData = {
@@ -208,9 +396,9 @@ document.getElementById('btn-export').addEventListener('click', async () => {
   field.select();
   try {
     await navigator.clipboard.writeText(encoded);
-    saveStatus.textContent = '✅ Export-Code kopiert! Sicher aufbewahren.';
+    saveStatus.textContent = t('export_copied');
   } catch(e) {
-    saveStatus.textContent = '✅ Export-Code angezeigt — bitte kopieren.';
+    saveStatus.textContent = t('export_shown');
   }
   setTimeout(() => { saveStatus.textContent = ''; }, 4000);
 });
@@ -219,7 +407,7 @@ document.getElementById('btn-import').addEventListener('click', async () => {
   const field = document.getElementById('export-import-field');
   const code = field.value.trim();
   if (!code) {
-    saveStatus.textContent = '⚠️ Bitte Export-Code ins Textfeld einfügen.';
+    saveStatus.textContent = t('import_paste');
     return;
   }
   try {
@@ -234,14 +422,14 @@ document.getElementById('btn-import').addEventListener('click', async () => {
     });
     await loadSettings();
     field.value = '';
-    saveStatus.textContent = `✅ Wiederhergestellt! (Export vom ${decoded.exported || '?'})`;
+    saveStatus.textContent = t('import_ok_prefix') + (decoded.exported || '?') + t('import_ok_suffix');
     setTimeout(() => { saveStatus.textContent = ''; }, 4000);
   } catch(e) {
-    saveStatus.textContent = '❌ Ungültiger Code: ' + e.message;
+    saveStatus.textContent = t('import_err') + e.message;
   }
 });
 
-// ── IP-Range speichern (Audit-Tab) ───────────────────────────────────────────
+// ── IP-Range speichern ────────────────────────────────────────────────────────
 
 const saveIpBtn    = document.getElementById('btn-save-ip');
 const ipSaveStatus = document.getElementById('ip-save-status');
@@ -251,13 +439,13 @@ if (saveIpBtn) {
     const ipRange = document.getElementById('ip-range')?.value.trim() || '';
     await set({ ipRange });
     if (ipSaveStatus) {
-      ipSaveStatus.textContent = '✅ Gespeichert!';
+      ipSaveStatus.textContent = t('saved');
       setTimeout(() => { ipSaveStatus.textContent = ''; }, 2000);
     }
   });
 }
 
-// ── Tab-Switching ────────────────────────────────────────────────────────────
+// ── Tab-Switching ─────────────────────────────────────────────────────────────
 
 document.querySelectorAll('.popup-tab').forEach(tab => {
   tab.addEventListener('click', () => {
@@ -268,7 +456,7 @@ document.querySelectorAll('.popup-tab').forEach(tab => {
   });
 });
 
-// ── Code Review ──────────────────────────────────────────────────────────────
+// ── Code Review ───────────────────────────────────────────────────────────────
 
 const AUTHOR_SYSTEM = `Du bist der Autor eines Browser-Plugins für das ILIAS Lernmanagementsystem (Version 8 und 9) der Universität zu Köln. Das Plugin heißt "ILIAS Content Filler".
 
@@ -320,16 +508,16 @@ if (reviewBtn) {
   reviewBtn.addEventListener('click', async () => {
     const code    = document.getElementById('review-code').value.trim();
     const context = document.getElementById('review-context').value.trim();
-    if (!code) { reviewStatus.textContent = '⚠️ Bitte Code einfügen.'; return; }
+    if (!code) { reviewStatus.textContent = t('review_no_code'); return; }
 
     const settings = await get(['apiKey', 'provider', 'customModel']);
     if (!settings.apiKey) {
-      reviewStatus.textContent = '⚠️ Bitte zuerst im Tab "Einstellungen" einen API Key hinterlegen.';
+      reviewStatus.textContent = t('review_no_key');
       return;
     }
 
     reviewBtn.disabled = true;
-    reviewBtn.textContent = '⏳ Autor analysiert…';
+    reviewBtn.textContent = t('review_author');
     reviewResult.style.display = 'none';
     reviewVerdict.style.display = 'none';
     reviewStatus.textContent = '';
@@ -339,12 +527,10 @@ if (reviewBtn) {
     const baseMsg = code + (context ? '\n\nFehlerbeschreibung:\n' + context : '');
 
     try {
-      // Schritt 1: Autor
       const autorText = await sendToBackgroundReview(AUTHOR_SYSTEM, baseMsg, settings);
       textAutor.textContent = autorText;
 
-      // Schritt 2: Critic
-      reviewBtn.textContent = '⏳ Critic prüft…';
+      reviewBtn.textContent = t('review_critic');
       const criticMsg = baseMsg + '\n\n---\nDer Autor hat den Code so beschrieben:\n' + autorText;
       const criticText = await sendToBackgroundReview(CRITIC_SYSTEM, criticMsg, settings);
       textCritic.textContent = criticText;
@@ -360,32 +546,31 @@ if (reviewBtn) {
       reviewVerdict.style.display = 'block';
       if (isOk) {
         reviewVerdict.className = 'review-verdict ok';
-        reviewVerdict.textContent = '✔ Critic sieht keine kritischen Probleme. Code kann getestet werden.';
+        reviewVerdict.textContent = t('verdict_ok');
       } else if (hasWarning) {
         reviewVerdict.className = 'review-verdict error';
-        reviewVerdict.textContent = '⚠ Wahrscheinliche Fehlerursache gefunden — bitte vor dem Testen an Claude weitergeben.';
+        reviewVerdict.textContent = t('verdict_error');
       } else {
         reviewVerdict.className = 'review-verdict warn';
-        reviewVerdict.textContent = '~ Anmerkungen vorhanden, aber keine klare Fehlerursache — selbst entscheiden.';
+        reviewVerdict.textContent = t('verdict_warn');
       }
 
     } catch(err) {
       reviewVerdict.style.display = 'block';
       reviewVerdict.className = 'review-verdict error';
-      reviewVerdict.textContent = '❌ Fehler: ' + err.message;
+      reviewVerdict.textContent = '❌ ' + err.message;
       reviewResult.style.display = 'block';
     }
 
     reviewBtn.disabled = false;
-    reviewBtn.textContent = '▶ Review starten';
+    reviewBtn.textContent = t('review_start');
   });
 }
 
 loadSettings();
 
-// ==========================================================================
-// KONTEXT-TAB: Dokumente hochladen, extrahieren, speichern
-// ==========================================================================
+// ── Kontext-Tab ───────────────────────────────────────────────────────────────
+
 (function initKontextTab() {
   const fileInput    = document.getElementById('kontext-datei');
   const manuellInput = document.getElementById('kontext-manuell');
@@ -413,7 +598,7 @@ loadSettings();
       if (manuellInput && manuell) manuellInput.value = manuell;
 
       if (dokumente.length === 0 && !manuell) {
-        listeEl.innerHTML = 'Noch keine Dokumente hinterlegt.';
+        listeEl.textContent = t('kontext_empty');
       } else {
         let html = '';
         if (dokumente.length > 0) {
@@ -428,7 +613,9 @@ loadSettings();
           html += '<div style="padding:4px 0;color:#aaa;">✏️ Freier Text (' + manuell.length + ' Zeichen)</div>';
         }
         const gesamtZeichen = dokumente.reduce((s, d) => s + d.text.length, 0) + manuell.length;
-        html += '<div style="padding:6px 0 0;color:#777;font-size:10px;">Gesamt: ' + gesamtZeichen + ' / ' + MAX_ZEICHEN_GESAMT + ' Zeichen</div>';
+        html += '<div style="padding:6px 0 0;color:#777;font-size:10px;">' +
+          t('kontext_total_prefix') + gesamtZeichen + ' / ' + MAX_ZEICHEN_GESAMT + t('kontext_total_suffix') +
+        '</div>';
         listeEl.innerHTML = html;
 
         listeEl.querySelectorAll('.kontext-remove-btn').forEach(btn => {
@@ -438,7 +625,7 @@ loadSettings();
               const docs = r.kontextDokumente || [];
               docs.splice(idx, 1);
               storageApi.set({ kontextDokumente: docs }, () => {
-                setStatus('🗑 Dokument entfernt.', '#f0a070');
+                setStatus(t('kontext_doc_removed'), '#f0a070');
                 ladeKontext();
               });
             });
@@ -496,13 +683,13 @@ loadSettings();
 
   saveBtn.addEventListener('click', async () => {
     saveBtn.disabled = true;
-    saveBtn.textContent = '⏳ Speichere…';
+    saveBtn.textContent = t('kontext_saving');
     try {
       const manuell = manuellInput.value.trim();
       let neuesDokument = null;
       if (fileInput.files.length > 0) {
         const file = fileInput.files[0];
-        setStatus('⏳ Lese Datei ' + file.name + '…', '#aad');
+        setStatus(t('kontext_loading_prefix') + file.name + t('kontext_loading_suffix'), '#aad');
         const text = await extrahiereText(file);
         const normalisiert = normalisiereText(text);
         neuesDokument = { name: file.name, text: normalisiert, uploaded: Date.now() };
@@ -512,34 +699,34 @@ loadSettings();
         const updated = neuesDokument ? bestehende.concat([neuesDokument]) : bestehende;
         const gesamt = updated.reduce((s, d) => s + d.text.length, 0) + manuell.length;
         if (gesamt > MAX_ZEICHEN_GESAMT) {
-          setStatus('⚠️ Gesamt-Limit (' + MAX_ZEICHEN_GESAMT + ' Z.) überschritten — bitte ein Dokument entfernen.', '#f77');
+          setStatus(t('kontext_limit'), '#f77');
           saveBtn.disabled = false;
-          saveBtn.textContent = '💾 Kontext speichern';
+          saveBtn.textContent = t('btn_kontext_save');
           return;
         }
         storageApi.set({
           kontextDokumente: updated,
           kontextManuell:   manuell
         }, () => {
-          setStatus('✅ Kontext gespeichert!', '#90c890');
+          setStatus(t('kontext_saved'), '#90c890');
           fileInput.value = '';
           ladeKontext();
           saveBtn.disabled = false;
-          saveBtn.textContent = '💾 Kontext speichern';
+          saveBtn.textContent = t('btn_kontext_save');
         });
       });
     } catch (err) {
       setStatus('❌ ' + err.message, '#f77');
       saveBtn.disabled = false;
-      saveBtn.textContent = '💾 Kontext speichern';
+      saveBtn.textContent = t('btn_kontext_save');
     }
   });
 
   deleteBtn.addEventListener('click', () => {
-    if (!confirm('Gesamten Kontext wirklich löschen?')) return;
+    if (!confirm(t('kontext_confirm_delete'))) return;
     storageApi.set({ kontextDokumente: [], kontextManuell: '' }, () => {
       if (manuellInput) manuellInput.value = '';
-      setStatus('🗑 Kontext gelöscht.', '#f0a070');
+      setStatus(t('kontext_deleted'), '#f0a070');
       ladeKontext();
     });
   });

@@ -13,15 +13,15 @@
 
   <!-- Tab-Leiste -->
   <div class="popup-tabs">
-    <button class="popup-tab active" data-tab="einstellungen">⚙️ Einstellungen</button>
-    <button class="popup-tab" data-tab="kontext">📚 Kontext</button>
+    <button class="popup-tab active" data-tab="einstellungen" data-i18n="tab_settings">⚙️ Einstellungen</button>
+    <button class="popup-tab" data-tab="kontext" data-i18n="tab_context">📚 Kontext</button>
   </div>
 
   <!-- Tab: Einstellungen -->
   <div class="popup-body popup-tab-panel active" id="panel-einstellungen">
 
     <div class="field-group">
-      <label for="provider">KI-Anbieter</label>
+      <label for="provider" data-i18n="label_provider">KI-Anbieter</label>
       <select id="provider" class="select-input">
         <option value="kiconnect">🔵 KI:connect NRW (DSGVO-konform, empfohlen)</option>
         <option value="mistral">⚪ Mistral AI (europäischer Anbieter)</option>
@@ -29,24 +29,24 @@
       </select>
     </div>
 
-    <div id="provider-warning" style="display:none;background:#2a1a1a;border-left:3px solid #f0a070;border-radius:4px;padding:8px 10px;font-size:11px;color:#f0a070;margin-bottom:8px;line-height:1.5;">
+    <div id="provider-warning" data-i18n-html="provider_warning" style="display:none;background:#2a1a1a;border-left:3px solid #f0a070;border-radius:4px;padding:8px 10px;font-size:11px;color:#f0a070;margin-bottom:8px;line-height:1.5;">
       ⚠️ <strong>Hinweis:</strong> Dieser Anbieter liegt außerhalb der institutionellen KI-Infrastruktur der UzK. Anfragen und Inhalte werden an externe Server übertragen. Für den produktiven Einsatz wird KI:connect NRW empfohlen.
     </div>
 
     <div id="provider-info" class="provider-info"></div>
 
     <div class="field-group">
-      <label for="api-key">API Key</label>
+      <label for="api-key" data-i18n="label_apikey">API Key</label>
       <div class="input-row">
         <input type="password" id="api-key" placeholder="API Key eingeben…" autocomplete="off">
-        <button id="toggle-key" title="Anzeigen/Verbergen">👁</button>
+        <button id="toggle-key" title="Anzeigen/Verbergen" data-i18n-title="toggle_key_title">👁</button>
       </div>
       <a id="provider-link" href="#" target="_blank" class="field-link">🔑 Kostenlosen Key erstellen ↗</a>
     </div>
 
     <div class="field-group">
       <label for="custom-model">
-        Modell <span class="label-optional">(optional — leer = Standard)</span>
+        <span data-i18n="label_model">Modell</span> <span class="label-optional" data-i18n="label_model_optional">(optional — leer = Standard)</span>
       </label>
       <div class="input-row">
         <input type="text" id="custom-model" class="text-input" placeholder="z.B. llama-3.3-70b-versatile">
@@ -57,40 +57,41 @@
     </div>
 
     <div class="field-group">
-      <label>Sprache der KI-Inhalte</label>
+      <label data-i18n="label_language">Sprache der KI-Inhalte</label>
       <div class="toggle-row">
-        <label class="toggle-option"><input type="radio" name="language" value="de" checked> Deutsch</label>
-        <label class="toggle-option"><input type="radio" name="language" value="en"> English</label>
+        <label class="toggle-option"><input type="radio" name="language" value="de" checked> <span data-i18n="lang_de">Deutsch</span></label>
+        <label class="toggle-option"><input type="radio" name="language" value="en"> <span data-i18n="lang_en">English</span></label>
       </div>
     </div>
 
     <div class="field-group">
       <label class="checkbox-label">
         <input type="checkbox" id="auto-save">
-        <span>Automatisch speichern nach Einfügen</span>
+        <span data-i18n="label_autosave">Automatisch speichern nach Einfügen</span>
       </label>
     </div>
 
-    <button id="btn-save" class="btn-primary">💾 Einstellungen speichern</button>
+    <button id="btn-save" class="btn-primary" data-i18n="btn_save">💾 Einstellungen speichern</button>
     <div id="save-status" class="save-status"></div>
 
     <div class="export-import-section">
-      <div class="section-label">🔑 Einstellungen sichern & wiederherstellen</div>
+      <div class="section-label" data-i18n="section_backup">🔑 Einstellungen sichern & wiederherstellen</div>
       <div class="export-import-row">
-        <button id="btn-export" class="btn-secondary-sm">📋 Exportieren</button>
-        <button id="btn-import" class="btn-secondary-sm">📥 Importieren</button>
+        <button id="btn-export" class="btn-secondary-sm" data-i18n="btn_export">📋 Exportieren</button>
+        <button id="btn-import" class="btn-secondary-sm" data-i18n="btn_import">📥 Importieren</button>
       </div>
       <textarea id="export-import-field" class="export-field"
+        data-i18n-placeholder="export_placeholder"
         placeholder="Hier erscheint dein Export-Code — oder füge einen Import-Code ein…"></textarea>
     </div>
 
     <div class="status-section">
       <div class="status-row">
-        <span>API Key</span>
+        <span data-i18n="status_apikey_label">API Key</span>
         <span id="status-apikey" class="status-badge">–</span>
       </div>
       <div class="status-row">
-        <span>Anbieter</span>
+        <span data-i18n="status_provider_label">Anbieter</span>
         <span id="status-provider" class="status-badge">–</span>
       </div>
     </div>
@@ -100,36 +101,37 @@
   <!-- Tab: Kontext -->
   <div class="popup-body popup-tab-panel" id="panel-kontext">
 
-    <div class="review-hint">
+    <div class="review-hint" data-i18n-html="kontext_hint">
       📚 <strong>Kurskontext für die KI:</strong> Lade Dokumente hoch oder gib Text ein,
       der als Hintergrundwissen bei jeder KI-Generierung mitgeschickt wird.
       So bleibt die KI fachlich und thematisch an deinem Material.
     </div>
 
     <div class="field-group">
-      <label for="kontext-datei">Dokument hinzufügen <span class="label-optional">(Word .docx oder Text .txt)</span></label>
+      <label for="kontext-datei"><span data-i18n="label_kontext_datei">Dokument hinzufügen</span> <span class="label-optional" data-i18n="label_kontext_datei_optional">(Word .docx oder Text .txt)</span></label>
       <input type="file" id="kontext-datei" accept=".docx,.txt,.md,.pdf" class="text-input">
-      <span class="field-hint">Vollständiger Text wird gespeichert (Gesamtlimit: 40.000 Zeichen). Unterstützt: .docx, .txt, .md, .pdf (Text-PDFs)</span>
-      <span class="field-hint">Vollständiger Text wird gespeichert (Gesamtlimit: 40.000 Zeichen).</span>
+      <span class="field-hint" data-i18n="field_hint_kontext">Vollständiger Text wird gespeichert (Gesamtlimit: 40.000 Zeichen). Unterstützt: .docx, .txt, .md, .pdf (Text-PDFs)</span>
+      <span class="field-hint" data-i18n="field_hint_kontext2">Vollständiger Text wird gespeichert (Gesamtlimit: 40.000 Zeichen).</span>
     </div>
 
     <div class="field-group">
-      <label for="kontext-manuell">Freier Kontext <span class="label-optional">(optional)</span></label>
+      <label for="kontext-manuell"><span data-i18n="label_kontext_manuell">Freier Kontext</span> <span class="label-optional" data-i18n="label_kontext_manuell_optional">(optional)</span></label>
       <textarea id="kontext-manuell" class="review-textarea"
+        data-i18n-placeholder="kontext_manuell_placeholder"
         placeholder="Zum Beispiel: Vorlesungsgliederung, Kernbegriffe, fachliche Schwerpunkte…"></textarea>
     </div>
 
-    <button id="btn-kontext-speichern" class="btn-primary">💾 Kontext speichern</button>
+    <button id="btn-kontext-speichern" class="btn-primary" data-i18n="btn_kontext_save">💾 Kontext speichern</button>
     <div id="kontext-status" class="save-status"></div>
 
     <div class="field-group" style="margin-top:14px;">
-      <div class="section-label">📂 Hinterlegte Dokumente</div>
+      <div class="section-label" data-i18n="section_saved_docs">📂 Hinterlegte Dokumente</div>
       <div id="kontext-liste" style="font-size:11px;color:#aaa;padding:4px 0;">
         Noch keine Dokumente hinterlegt.
       </div>
     </div>
 
-    <button id="btn-kontext-loeschen" class="btn-secondary-sm" style="width:100%;margin-top:8px;">
+    <button id="btn-kontext-loeschen" class="btn-secondary-sm" style="width:100%;margin-top:8px;" data-i18n="btn_kontext_delete">
       🗑 Gesamten Kontext löschen
     </button>
 
