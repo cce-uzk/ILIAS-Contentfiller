@@ -718,6 +718,7 @@
       const beschreibung = document.getElementById('ilias-wiki-beschreibung')?.value.trim() || '';
       const verlinkungen = document.getElementById('ilias-wiki-verlinkungen')?.value.trim() || '';
       const umfang = document.getElementById('ilias-wiki-umfang')?.value || '400';
+      const nurUebersicht = document.getElementById('ilias-wiki-nur-uebersicht')?.checked || false;
 
       if (!thema) {
         ILIASFillerPanel.setStatus(pt('err_no_thema'));

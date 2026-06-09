@@ -13,11 +13,13 @@ const WikiFiller = (() => {
     try {
       if (typeof tinymce !== 'undefined' && tinymce.activeEditor) {
         tinymce.activeEditor.setContent(content, { format: 'raw' });
+        tinymce.activeEditor.setDirty(true);
         tinymce.activeEditor.fire('change');
         return true;
       }
       if (typeof tinymce !== 'undefined' && tinymce.editors && tinymce.editors.length > 0) {
         tinymce.editors[0].setContent(content, { format: 'raw' });
+        tinymce.editors[0].setDirty(true);
         tinymce.editors[0].fire('change');
         return true;
       }
@@ -50,12 +52,14 @@ const WikiFiller = (() => {
         const iframeWin = iframe.contentWindow;
         if (iframeWin && iframeWin.tinymce && iframeWin.tinymce.activeEditor) {
           iframeWin.tinymce.activeEditor.setContent(content);
+          iframeWin.tinymce.activeEditor.setDirty(true);
           iframeWin.tinymce.activeEditor.fire('change');
         }
         if (typeof tinymce !== 'undefined') {
           const editors = tinymce.editors || [];
           if (editors.length > 0) {
             editors[0].setContent(content);
+            editors[0].setDirty(true);
             editors[0].fire('change');
           }
         }
