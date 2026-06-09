@@ -16,6 +16,7 @@
       hint_ki_test:'💡 <strong>Test-Modus:</strong> Prompt eingeben → JSON wird generiert → Fragetext + Antworten automatisch eingetragen.',
       hint_ki_pruefung:'💡 <strong>Prüfungseinstellungen:</strong> Bitte den 🎓 Prüfung-Tab verwenden um die Einstellungen automatisch zu setzen.',
       hint_ki_lernmodul:'💡 <strong>Lernmodul:</strong> Erst einen Textblock im Seiten-Editor anklicken, dann hier generieren.',
+      hint_ki_wiki:'💡 <strong>Wiki:</strong> Strukturierte Wiki-Seite mit [[Begriff]]-Links generieren.',
       hint_ki_default:'💡 <strong>ILIAS 9:</strong> Erst einen Textblock im Seiten-Editor anklicken, dann hier generieren.',
       lm_banner_html:'📝 <strong>Selbstüberprüfungsfrage bereit!</strong><br>Klicke auf „✨ Generieren" um sie in den aktuellen Frageblock einzufügen.',
       label_lm_thema:'Thema der Seite:', placeholder_lm_thema:'z.B. Einführung in die Neurobiologie',
@@ -30,6 +31,19 @@
       label_lm_fragetyp:'Fragetyp:',
       lm_fragetyp_sc:'Single Choice (eine richtige Antwort)',
       lm_fragetyp_mc:'Multiple Choice (mehrere richtige Antworten)',
+      label_wiki_typ:'Wiki-Seitentyp:',
+      wiki_typ_startseite:'Startseite (Hauptseite des Wikis)',
+      wiki_typ_unterseite:'Unterseite',
+      wiki_typ_glossar:'Glossarseite',
+      label_wiki_thema:'Thema / Seitentitel:',
+      placeholder_wiki_thema:'z.B. Medienpädagogik',
+      label_wiki_beschreibung:'Kurzbeschreibung (optional):',
+      placeholder_wiki_beschreibung:'z.B. Grundlagen und Schlüsselbegriffe',
+      label_wiki_verlinkungen:'Unterseiten verlinken (optional):',
+      placeholder_wiki_verlinkungen:'z.B. Medienkompetenz, Digitale Bildung, E-Learning',
+      hint_wiki_verlinkungen:'Komma- oder Semikolon-getrennte Liste. Diese werden als Überschriften mit [[Seitenname]]-Links eingefügt.',
+      label_wiki_nur_uebersicht:'Nur Übersicht ohne Fließtext (reine Seitenliste)',
+      hint_wiki_links:'💡 Diese Begriffe werden als Überschriften mit [[Begriff]]-Links eingefügt.',
       label_prompt:'Prompt / Thema:', placeholder_prompt:'z.B. Erstelle eine strukturierte Einführungsseite zum Thema Datenschutz an der Hochschule. Zielgruppe: Studierende im 1. Semester.',
       label_woerter_hint:'ca. Umfang des generierten Textes',
       label_kontext:'📚 Kurskontext nutzen', label_udl:'♿ UDL-Prinzipien anwenden',
@@ -116,6 +130,7 @@
       hint_ki_test:'💡 <strong>Test mode:</strong> Enter prompt → JSON is generated → Question text + answers inserted automatically.',
       hint_ki_pruefung:'💡 <strong>Exam settings:</strong> Please use the 🎓 Exam tab to apply settings automatically.',
       hint_ki_lernmodul:'💡 <strong>Learning module:</strong> Click a text block in the page editor first, then generate here.',
+      hint_ki_wiki:'💡 <strong>Wiki:</strong> Generate structured wiki page with [[concept]]-links.',
       hint_ki_default:'💡 <strong>ILIAS 9:</strong> Click a text block in the page editor first, then generate here.',
       lm_banner_html:'📝 <strong>Self-check question ready!</strong><br>Click "✨ Generate" to insert it into the current question block.',
       label_lm_thema:'Page topic:', placeholder_lm_thema:'e.g. Introduction to neurobiology',
@@ -130,6 +145,19 @@
       label_lm_fragetyp:'Question type:',
       lm_fragetyp_sc:'Single Choice (one correct answer)',
       lm_fragetyp_mc:'Multiple Choice (multiple correct answers)',
+      label_wiki_typ:'Wiki page type:',
+      wiki_typ_startseite:'Main page (start page of the wiki)',
+      wiki_typ_unterseite:'Sub-page',
+      wiki_typ_glossar:'Glossary page',
+      label_wiki_thema:'Topic / Page title:',
+      placeholder_wiki_thema:'e.g. Media pedagogy',
+      label_wiki_beschreibung:'Brief description (optional):',
+      placeholder_wiki_beschreibung:'e.g. Fundamentals and key concepts',
+      label_wiki_verlinkungen:'Link sub-pages (optional):',
+      placeholder_wiki_verlinkungen:'e.g. Media literacy, Digital learning, E-learning',
+      hint_wiki_verlinkungen:'Comma- or semicolon-separated list. These will be inserted as headings with [[page name]]-links.',
+      label_wiki_nur_uebersicht:'Overview only without flowing text (pure page list)',
+      hint_wiki_links:'💡 These concepts will be inserted as headings with [[concept]]-links.',
       label_prompt:'Prompt / Topic:', placeholder_prompt:'e.g. Create a structured introduction page on data protection at the university. Target audience: 1st semester students.',
       label_woerter_hint:'approx. length of generated text',
       label_kontext:'📚 Use course context', label_udl:'♿ Apply UDL principles',
@@ -384,6 +412,7 @@
   // Speichert: Panel sichtbar, aktiver Tab, KI-Prompt, Manuell-Inhalt
   const STATE_KEY = 'ilias-filler-state';
   const LM_CTX_KEY = 'ilias-filler-lm-ctx'; // Separater Key — nur durch Nutzereingabe geschrieben
+  const WIKI_CTX_KEY = 'ilias-filler-wiki-ctx';
 
   function saveLmContext() {
     try {
@@ -430,6 +459,42 @@
     } catch(e) {}
   }
 
+  function saveWikiContext() {
+    try {
+      const thema = document.getElementById('ilias-wiki-thema')?.value || '';
+      const typ = document.getElementById('ilias-wiki-typ')?.value || '';
+      const beschreibung = document.getElementById('ilias-wiki-beschreibung')?.value || '';
+      const verlinkungen = document.getElementById('ilias-wiki-verlinkungen')?.value || '';
+      const umfang = document.getElementById('ilias-wiki-umfang')?.value || '400';
+      const nurUebersicht = document.getElementById('ilias-wiki-nur-uebersicht')?.checked || false;
+      if (!thema) return;
+      sessionStorage.setItem(WIKI_CTX_KEY, JSON.stringify({
+        wikiThema: thema, wikiTyp: typ, wikiBeschreibung: beschreibung,
+        wikiVerlinkungen: verlinkungen, wikiUmfang: umfang, wikiNurUebersicht: nurUebersicht
+      }));
+    } catch(e) {}
+  }
+
+  function restoreWikiContext() {
+    try {
+      const raw = sessionStorage.getItem(WIKI_CTX_KEY);
+      if (!raw) return;
+      const ctx = JSON.parse(raw);
+      const wikiThema = document.getElementById('ilias-wiki-thema');
+      const wikiTyp = document.getElementById('ilias-wiki-typ');
+      const wikiBeschreibung = document.getElementById('ilias-wiki-beschreibung');
+      const wikiVerlinkungen = document.getElementById('ilias-wiki-verlinkungen');
+      const wikiUmfang = document.getElementById('ilias-wiki-umfang');
+      const wikiNurUebersicht = document.getElementById('ilias-wiki-nur-uebersicht');
+      if (wikiThema) wikiThema.value = ctx.wikiThema || '';
+      if (wikiTyp) wikiTyp.value = ctx.wikiTyp || 'unterseite';
+      if (wikiBeschreibung) wikiBeschreibung.value = ctx.wikiBeschreibung || '';
+      if (wikiVerlinkungen) wikiVerlinkungen.value = ctx.wikiVerlinkungen || '';
+      if (wikiUmfang) wikiUmfang.value = ctx.wikiUmfang || '400';
+      if (wikiNurUebersicht && ctx.wikiNurUebersicht) wikiNurUebersicht.checked = true;
+    } catch(e) {}
+  }
+
   function saveState() {
     try {
       const panel = document.getElementById('ilias-filler-panel');
@@ -466,6 +531,8 @@
         if (manualContent && state.manualContent) manualContent.value = state.manualContent;
         // Lernmodul-Kontext separat wiederherstellen
         restoreLmContext();
+        // Wiki-Kontext separat wiederherstellen
+        restoreWikiContext();
       }, 50);
     } catch(e) {}
   }
@@ -505,6 +572,15 @@
   });
   const lmMitFrageEl = document.getElementById('ilias-lm-mit-frage');
   if (lmMitFrageEl) lmMitFrageEl.addEventListener('change', saveLmContext);
+
+  // Wiki-Felder: Kontext bei Änderung separat speichern
+  ['ilias-wiki-thema','ilias-wiki-typ','ilias-wiki-beschreibung','ilias-wiki-verlinkungen','ilias-wiki-umfang'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('input', saveWikiContext);
+    if (el) el.addEventListener('change', saveWikiContext);
+  });
+  const wikiNurUebersichtEl = document.getElementById('ilias-wiki-nur-uebersicht');
+  if (wikiNurUebersichtEl) wikiNurUebersichtEl.addEventListener('change', saveWikiContext);
 
   // State bei Seitenentladung speichern
   window.addEventListener('beforeunload', saveState);
@@ -560,7 +636,7 @@
   (function initUDLToggle() {
     const udlRow = document.getElementById('ilias-ki-udl-row');
     if (!udlRow) return;
-    const udlObjectTypes = ['kursseite', 'lernmodul', 'aufgabe', 'einleitung'];
+    const udlObjectTypes = ['kursseite', 'lernmodul', 'aufgabe', 'einleitung', 'wiki'];
     if (udlObjectTypes.includes(objectType)) {
       udlRow.style.display = 'flex';
     }
@@ -634,6 +710,57 @@
           btn.textContent = pt('btn_generate');
         }
         return;
+      }
+    } else if (objectType === 'wiki') {
+      // Wiki-Formularfeld auswerten
+      const thema = document.getElementById('ilias-wiki-thema')?.value.trim() || '';
+      const typ = document.getElementById('ilias-wiki-typ')?.value || 'unterseite';
+      const beschreibung = document.getElementById('ilias-wiki-beschreibung')?.value.trim() || '';
+      const verlinkungen = document.getElementById('ilias-wiki-verlinkungen')?.value.trim() || '';
+      const umfang = document.getElementById('ilias-wiki-umfang')?.value || '400';
+
+      if (!thema) {
+        ILIASFillerPanel.setStatus(pt('err_no_thema'));
+        return;
+      }
+
+      const typLabels = {
+        startseite: 'Startseite',
+        unterseite: 'Unterseite',
+        glossar: 'Glossarseite'
+      };
+
+      prompt = `Erstelle die ${typLabels[typ]} für ein ILIAS-Wiki zum Thema: ${thema}.`;
+      if (beschreibung) prompt += `\nFokus/Inhalt: ${beschreibung}`;
+
+      if (typ === 'startseite') {
+        if (nurUebersicht) {
+          prompt += `\nStruktur: AUSSCHLIESSLICH eine Übersichtsliste ohne Fließtext. Jede Unterseite als separate Zeile mit <h3>[[Seitenname]]</h3>. Kein zusätzlicher Text.`;
+          if (verlinkungen) {
+            const seiten = verlinkungen.split(/[,;]/).map(s => s.trim()).filter(s => s);
+            prompt += `\nUnterseiten: ${seiten.join(', ')}.`;
+          }
+        } else {
+          prompt += `\nStruktur: 1. Kurze Einleitung (1-2 Absätze). 2. Für jede Unterseite: Überschrift als <h3>[[Seitenname]]</h3>, gefolgt von beschreibendem Text. Text GLEICHMÄSSIG über alle Abschnitte verteilen.`;
+          if (verlinkungen) {
+            const seiten = verlinkungen.split(/[,;]/).map(s => s.trim()).filter(s => s);
+            prompt += `\nUnterseiten (als <h3>[[...]]-Überschriften):\n- ${seiten.join('\n- ')}\n\nGesamt-Umfang: ca. ${umfang} Wörter, GLEICHMÄSSIG verteilt.`;
+          } else {
+            prompt += `\nUmfang: ca. ${umfang} Wörter.`;
+          }
+        }
+      } else if (typ === 'unterseite') {
+        prompt += `\nStruktur: Kompakte Einleitung, Kerninhalt mit Unterabschnitten, Querverweise zu verwandten Themen.\nUmfang: ca. ${umfang} Wörter.`;
+        if (verlinkungen) {
+          const seiten = verlinkungen.split(/[,;]/).map(s => s.trim()).filter(s => s);
+          prompt += `\nSetze diese Themen als [[Begriff]]-Links: ${seiten.join(', ')}.`;
+        }
+      } else if (typ === 'glossar') {
+        prompt += `\nStruktur: Alphabetisch geordnete Begriffsdefinitionen. Jeder Begriff als <h3>Titel</h3> mit folgender Erklärung (1-2 Absätze pro Begriff).\nUmfang: ca. ${umfang} Wörter.`;
+        if (verlinkungen) {
+          const seiten = verlinkungen.split(/[,;]/).map(s => s.trim()).filter(s => s);
+          prompt += `\nBegriffe für das Glossar:\n- ${seiten.join('\n- ')}`;
+        }
       }
     } else {
       // Alle anderen Objekttypen: Prompt aus Textarea lesen
@@ -2018,7 +2145,7 @@ ${feedbacks}
     const fillers = {
       lernmodul: window.LernmodulFiller,
       kursseite: window.KursseiteFiller,
-      wiki:      window.KursseiteFiller,
+      wiki:      window.WikiFiller,
       test:      window.TestFiller,
       aufgabe:   window.AufgabeFiller
     };
@@ -2139,7 +2266,9 @@ ${feedbacks}
     const typeLabel = ILIASDetector.getObjectTypeLabel(objectType);
     const kiHintKey = objectType === 'test' ? 'hint_ki_test'
       : objectType === 'pruefungssetup' ? 'hint_ki_pruefung'
-      : objectType === 'lernmodul' ? 'hint_ki_lernmodul' : 'hint_ki_default';
+      : objectType === 'lernmodul' ? 'hint_ki_lernmodul'
+      : objectType === 'wiki' ? 'hint_ki_wiki'
+      : 'hint_ki_default';
     return `
 <div id="ilias-filler-panel">
   <div id="ilias-filler-header">
@@ -2222,6 +2351,40 @@ ${feedbacks}
           <option value="multiple" data-i18n="lm_fragetyp_mc">Multiple Choice (mehrere richtige Antworten)</option>
         </select>
       </div>
+      ` : objectType === 'wiki' ? `
+      <label class="ilias-filler-label" for="ilias-wiki-typ" data-i18n="label_wiki_typ">Wiki-Seitentyp:</label>
+      <select id="ilias-wiki-typ" style="width:100%;padding:7px 8px;border:1px solid #555;border-radius:4px;background:#2e2e2e;color:#fff;font-size:12px;margin-bottom:6px;">
+        <option value="startseite" data-i18n="wiki_typ_startseite">Startseite (Hauptseite des Wikis)</option>
+        <option value="unterseite" data-i18n="wiki_typ_unterseite" selected>Unterseite</option>
+        <option value="glossar" data-i18n="wiki_typ_glossar">Glossarseite</option>
+      </select>
+
+      <label class="ilias-filler-label" for="ilias-wiki-thema" data-i18n="label_wiki_thema">Thema / Seitentitel:</label>
+      <input type="text" id="ilias-wiki-thema" class="ilias-filler-textarea"
+        style="min-height:unset;padding:7px 8px;resize:none;"
+        placeholder="z.B. Medienpädagogik" data-i18n-placeholder="placeholder_wiki_thema">
+
+      <label class="ilias-filler-label" for="ilias-wiki-beschreibung" data-i18n="label_wiki_beschreibung">Kurzbeschreibung (optional):</label>
+      <input type="text" id="ilias-wiki-beschreibung" class="ilias-filler-textarea"
+        style="min-height:unset;padding:7px 8px;resize:none;"
+        placeholder="z.B. Grundlagen und Schlüsselbegriffe" data-i18n-placeholder="placeholder_wiki_beschreibung">
+
+      <label class="ilias-filler-label" for="ilias-wiki-verlinkungen" style="margin-top:8px;" data-i18n="label_wiki_verlinkungen">Unterseiten verlinken (optional):</label>
+      <input type="text" id="ilias-wiki-verlinkungen" class="ilias-filler-textarea"
+        style="min-height:unset;padding:7px 8px;resize:none;margin-bottom:4px;"
+        placeholder="z.B. Medienkompetenz, Digitale Bildung, E-Learning" data-i18n-placeholder="placeholder_wiki_verlinkungen">
+      <div class="ilias-filler-hint" style="font-size:10px;margin-bottom:8px;" data-i18n="hint_wiki_verlinkungen">Komma- oder Semikolon-getrennte Liste. Diese werden als Überschriften mit [[Seitenname]]-Links eingefügt.</div>
+
+      <div style="width:80px;">
+        <label class="ilias-filler-label" for="ilias-wiki-umfang" data-i18n="label_lm_woerter">Wörter</label>
+        <input type="number" id="ilias-wiki-umfang" value="400" min="100" max="800"
+          style="width:100%;padding:7px 8px;border:1px solid #555;border-radius:4px;background:#2e2e2e;color:#fff;font-size:12px;box-sizing:border-box;">
+      </div>
+
+      <label style="display:flex;align-items:center;gap:8px;margin-top:10px;cursor:pointer;">
+        <input type="checkbox" id="ilias-wiki-nur-uebersicht" style="width:14px;height:14px;cursor:pointer;" checked>
+        <span style="font-size:12px;color:#ccc;" data-i18n="label_wiki_nur_uebersicht">Nur Übersicht ohne Fließtext (reine Seitenliste)</span>
+      </label>
       ` : `
       <label class="ilias-filler-label" for="ilias-ki-prompt" data-i18n="label_prompt">Prompt / Thema:</label>
       <textarea id="ilias-ki-prompt" class="ilias-filler-textarea"

@@ -26,6 +26,7 @@
         "content/detector.js",
         "content/fillers/lernmodul.js",
         "content/fillers/kursseite.js",
+        "content/fillers/wiki.js",
         "content/fillers/test.js",
         "content/fillers/aufgabe.js",
         "content/fillers/pruefungssetup.js",
