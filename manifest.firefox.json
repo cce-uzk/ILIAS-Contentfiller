@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "ILIAS Content Filler",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Befüllt ILIAS-Objekte automatisch mit KI-generierten oder manuellen Inhalten.",
   "permissions": [
     "storage",
@@ -25,6 +25,7 @@
         "content/detector.js",
         "content/fillers/lernmodul.js",
         "content/fillers/kursseite.js",
+        "content/fillers/wiki.js",
         "content/fillers/test.js",
         "content/fillers/aufgabe.js",
         "content/fillers/pruefungssetup.js",
