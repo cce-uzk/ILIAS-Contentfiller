@@ -2,261 +2,6 @@
 // Injiziert das schwebende Panel in ILIAS-Seiten
 
 (async () => {
-
-  // ── Panel-Übersetzungen ───────────────────────────────────────────────────
-  let _panelLang = 'de';
-  const pt = key => (PANEL_TRANSLATIONS[_panelLang] || PANEL_TRANSLATIONS.de)[key] || key;
-
-  const PANEL_TRANSLATIONS = {
-    de: {
-      tab_ki:'🤖 KI', tab_manuell:'✏️ Manuell', tab_datei:'📄 Datei',
-      tab_pool:'📝 Pool', tab_pruefung:'🎓 Prüfung', tab_audit:'📋 Audit',
-      btn_close_title:'Schließen',
-      label_detected_type:'Erkannter Typ:',
-      hint_ki_test:'💡 <strong>Test-Modus:</strong> Prompt eingeben → JSON wird generiert → Fragetext + Antworten automatisch eingetragen.',
-      hint_ki_pruefung:'💡 <strong>Prüfungseinstellungen:</strong> Bitte den 🎓 Prüfung-Tab verwenden um die Einstellungen automatisch zu setzen.',
-      hint_ki_lernmodul:'💡 <strong>Lernmodul:</strong> Erst einen Textblock im Seiten-Editor anklicken, dann hier generieren.',
-      hint_ki_wiki:'💡 <strong>Wiki:</strong> Strukturierte Wiki-Seite mit [[Begriff]]-Links generieren.',
-      hint_ki_default:'💡 <strong>ILIAS 9:</strong> Erst einen Textblock im Seiten-Editor anklicken, dann hier generieren.',
-      lm_banner_html:'📝 <strong>Selbstüberprüfungsfrage bereit!</strong><br>Klicke auf „✨ Generieren" um sie in den aktuellen Frageblock einzufügen.',
-      label_lm_thema:'Thema der Seite:', placeholder_lm_thema:'z.B. Einführung in die Neurobiologie',
-      label_lm_typ:'Seitentyp:',
-      lm_typ_einfuehrung:'Einführung', lm_typ_kerninhalt:'Kerninhalt',
-      lm_typ_vertiefung:'Vertiefung', lm_typ_zusammenfassung:'Zusammenfassung',
-      label_lm_lernziel:'Lernziel:', placeholder_lm_lernziel:'z.B. Studierende können Grundbegriffe der Neurobiologie benennen',
-      label_lm_zielgruppe:'Zielgruppe', label_optional:'(optional)',
-      placeholder_lm_zielgruppe:'z.B. Erstsemester',
-      label_lm_woerter:'Wörter',
-      lm_mit_frage:'Selbstüberprüfungsfrage am Ende einfügen',
-      label_lm_fragetyp:'Fragetyp:',
-      lm_fragetyp_sc:'Single Choice (eine richtige Antwort)',
-      lm_fragetyp_mc:'Multiple Choice (mehrere richtige Antworten)',
-      label_wiki_typ:'Wiki-Seitentyp:',
-      wiki_typ_startseite:'Startseite (Hauptseite des Wikis)',
-      wiki_typ_unterseite:'Unterseite',
-      wiki_typ_glossar:'Glossarseite',
-      label_wiki_thema:'Thema / Seitentitel:',
-      placeholder_wiki_thema:'z.B. Medienpädagogik',
-      label_wiki_beschreibung:'Kurzbeschreibung (optional):',
-      placeholder_wiki_beschreibung:'z.B. Grundlagen und Schlüsselbegriffe',
-      label_wiki_verlinkungen:'Unterseiten verlinken (optional):',
-      placeholder_wiki_verlinkungen:'z.B. Medienkompetenz, Digitale Bildung, E-Learning',
-      hint_wiki_verlinkungen:'Komma- oder Semikolon-getrennte Liste. Diese werden als Überschriften mit [[Seitenname]]-Links eingefügt.',
-      label_wiki_nur_uebersicht:'Nur Übersicht ohne Fließtext (reine Seitenliste)',
-      hint_wiki_links:'💡 Diese Begriffe werden als Überschriften mit [[Begriff]]-Links eingefügt.',
-      label_prompt:'Prompt / Thema:', placeholder_prompt:'z.B. Erstelle eine strukturierte Einführungsseite zum Thema Datenschutz an der Hochschule. Zielgruppe: Studierende im 1. Semester.',
-      label_woerter_hint:'ca. Umfang des generierten Textes',
-      label_kontext:'📚 Kurskontext nutzen', label_udl:'♿ UDL-Prinzipien anwenden',
-      btn_generate:'✨ Generieren',
-      hint_manuell_html:'💡 <strong>ILIAS 9:</strong> Textblock anklicken, dann einfügen. Klappt nicht? Plugin kopiert automatisch in Zwischenablage → Strg+V im Block.',
-      label_manuell_content:'Inhalt (Text oder HTML):', btn_insert:'Einfügen',
-      placeholder_manuell:'Text oder HTML hier eingeben...\n\nBeispiel:\n<h2>Einleitung</h2>\n<p>In dieser Einheit...</p>',
-      hint_pool_html:'📝 Erstelle mehrere Fragen auf einmal und lade sie als QTI-ZIP für den ILIAS-Import herunter.',
-      label_modus:'Modus:', pool_modus_ki:'✨ KI generiert', pool_modus_datei:'📄 Aus Word/Text (1:1)',
-      label_pool_thema:'Thema / Prompt:', placeholder_pool_thema:'z.B. Grundlagen der Neurobiologie — Aktionspotential und Synapsenübertragung. Schwierigkeitsgrad: mittel. Zielgruppe: Bachelorstudierende.',
-      label_pool_anzahl:'Anzahl', pool_anzahl_max:'(max. 10)',
-      pool_empfehlung:'💡 Empfehlung: max. 10 Fragen pro Anfrage für beste Qualität.',
-      label_pool_fragetypen:'Fragetypen:',
-      pool_luecke:'Lückentext', pool_freitext:'Freitext', pool_zuordnung:'Zuordnung',
-      hint_pool_datei_html:'📄 Lade eine Word- oder Textdatei mit bereits formulierten Fragen hoch. Das Plugin überträgt sie ins GIFT-Format und erstellt die QTI-Datei.',
-      label_pool_datei:'Datei (.docx, .txt oder .pdf):',
-      pool_datei_nolimit_html:'💡 Kein Fragenlimit — alle Fragen aus der Datei werden übersetzt (auch 90+).',
-      label_pool_datei_prompt:'Interpretationshinweise für die KI',
-      placeholder_pool_datei_prompt:'z.B. "Ergänze bei Wahr/Falsch-Fragen automatisch das Gegenteil." oder "Behandle die Fragen als Lückentext."',
-      btn_pool_generieren:'✨ Fragen generieren & QTI erstellen', btn_pool_download:'⬇️ QTI-ZIP herunterladen',
-      pool_import_hint:'→ In ILIAS: Fragenpool → Importieren → ZIP auswählen',
-      hint_pruefung_html:'🎓 Setzt automatisch alle Standard-Einstellungen für eine summative E-Klausur.',
-      label_startzeit:'Startzeit (Zugang Anfang):', placeholder_datum:'TT.MM.JJJJ', placeholder_uhrzeit:'HH:MM',
-      btn_startzeit:'⏱ Setzen',
-      pruefung_startzeit_hint:'Frühestens 30 Min. nach Schlüsselübergabe. Endzeit bitte manuell eintragen (NTA beachten).',
-      label_bearbeitungszeit:'Bearbeitungszeit (Minuten):',
-      btn_pruefungssetup:'🎓 Prüfungseinstellungen setzen',
-      btn_einleitungstext:'📝 Einleitungstext einfügen',
-      pruefung_pflicht:'⚠️ Pflicht danach: Startzeit + Testpasswort prüfen → Speichern.',
-      btn_zurueck:'↩ Ergebnis schließen',
-      hint_audit_html:'📋 Liest den aktuellen Einstellungsstand aus ILIAS aus und erstellt die QS-Dokumentation.',
-      btn_audit:'📋 Auslesen', btn_copy_tabelle:'📄 Kopieren',
-      audit_th_einstellung:'Einstellung', audit_th_wert:'Wert', audit_th_status:'Status',
-      audit_offen_label:'⚠️ Offene Punkte',
-      audit_dialog_label:'💬 Einstellungen per KI ändern',
-      placeholder_dialog:'z.B. "Setze den Kurs online und begrenzte Mitgliederzahl auf 25"',
-      btn_dialog:'💬 Ausführen', btn_show_email:'✉️ E-Mail-Abschnitt anzeigen',
-      audit_email_label:'E-Mail-Abschnitt (Manageapp)', btn_copy_email:'📋 kopieren',
-      hint_datei_html:'📄 Dateien (.txt, .md, .html, .docx, .pdf) in den aktiven ILIAS-Editor einfügen.',
-      datei_click:'Klicken zum Auswählen', btn_insert_file:'📄 Datei einfügen',
-      status_bereit_prefix:'Bereit. Objekttyp: ',
-      // Dynamische Strings
-      err_no_thema:'⚠️ Bitte ein Thema eingeben.', err_no_prompt:'⚠️ Bitte einen Prompt eingeben.',
-      err_no_content:'⚠️ Bitte Inhalt eingeben.', err_no_file:'⚠️ Bitte eine Datei auswählen.',
-      err_no_fragetyp:'⚠️ Bitte mindestens einen Fragetyp auswählen.',
-      err_no_instruction:'⚠️ Bitte eine Anweisung eingeben.',
-      err_audit_first:'⚠️ Bitte zuerst Einstellungen auslesen.',
-      err_no_apikey:'⚠️ Kein API Key — bitte im Popup eintragen.',
-      err_audit_not_loaded:'❌ Audit-Modul nicht geladen.',
-      err_generic:'❌ Fehler: ', err_mammoth:'❌ mammoth.js konnte nicht geladen werden. Internetverbindung prüfen.',
-      err_copy_failed:'⚠️ Kopieren fehlgeschlagen — bitte manuell markieren.',
-      err_copy_failed_short:'⚠️ Kopieren fehlgeschlagen.',
-      generating:'⏳ Generiere…', generating_content:'⏳ Generiere Inhalt…',
-      generating_page:'⏳ Generiere Seiteninhalt…', generating_frage:'⏳ Generiere Frage…',
-      generating_frage_status:'⏳ Generiere Selbstüberprüfungsfrage…',
-      inserting_word:'⏳ Füge Word-Inhalt ein…', loading_word:'⏳ Lade Word-Datei…',
-      loading_file:'⏳ Lese Datei…', extracting_pdf:'⏳ Extrahiere PDF-Text…',
-      pool_generating:'⏳ Generiere Fragen…', pool_status:'⏳ Fragenpool wird generiert…',
-      pool_converting:'⏳ Konvertiere GIFT → QTI…', pool_creating_zip:'⏳ Erstelle QTI-ZIP…',
-      btn_pruefung_running:'⏳ Setze Einstellungen…', status_pruefung_running:'⏳ Setze Prüfungseinstellungen…',
-      btn_dialog_running:'⏳ KI interpretiert…', btn_einleitung_running:'⏳ Füge Text ein…',
-      success_frage:'✅ Frage eingefügt! Bitte speichern.',
-      success_word:'✅ Word-Datei eingefügt! Bitte Speichern klicken.',
-      success_file:'✅ Datei eingefügt! Bitte Speichern klicken.',
-      status_bereit_kurz:'Bereit.', btn_pruefung_retry:'🎓 Erneut ausführen',
-      btn_audit_retry:'🔄 Erneut auslesen', status_dialog_done:'✅ KI-Dialog ausgeführt.',
-      audit_ok:'✅ Alle Einstellungen in Ordnung.', audit_offen_suffix:' offene Punkt(e) gefunden.',
-      audit_copy_ok:'✅ Kopiert!', email_copy_ok:'✅ kopiert!',
-      show_email_show:'✉️ E-Mail-Abschnitt anzeigen', show_email_hide:'✉️ E-Mail-Abschnitt ausblenden',
-      startzeit_set_prefix:'✅ Startzeit eingetragen: ', startzeit_set_suffix:'\nBitte Speichern klicken.',
-      startzeit_not_found:'⚠️ Startzeit-Feld nicht gefunden — bitte manuell eintragen.',
-      status_frageneditor:'📝 Frageneditor erkannt — Prompt anpassen und „✨ Generieren" klicken.',
-      dialog_changes_suffix:' Einstellung(en) geändert:\n', dialog_not_found:'⚠️ Nicht gefunden: ',
-      dialog_save:'\n\n💾 Bitte Speichern klicken!',
-      hint_frage_modus:'💡 <strong>Fragen-Modus:</strong> Prompt eingeben → Frage wird automatisch eingetragen.',
-      einleitung_ready:'📝 Prüfungsbedingungstext bereit! Bitte: 1. Textblock anklicken → 2. „Einfügen" klicken → 3. Speichern',
-      success_page_inserted:'✅ Seiteninhalt eingefügt!\n\n📝 Nächster Schritt:\n1. Im Seiteneditor Plus → Frage anklicken\n2. Fragetyp wählen → Neue Frage\n3. Plugin erkennt Kontext → „✨ Generieren" klicken',
-    },
-    en: {
-      tab_ki:'🤖 AI', tab_manuell:'✏️ Manual', tab_datei:'📄 File',
-      tab_pool:'📝 Pool', tab_pruefung:'🎓 Exam', tab_audit:'📋 Audit',
-      btn_close_title:'Close',
-      label_detected_type:'Detected type:',
-      hint_ki_test:'💡 <strong>Test mode:</strong> Enter prompt → JSON is generated → Question text + answers inserted automatically.',
-      hint_ki_pruefung:'💡 <strong>Exam settings:</strong> Please use the 🎓 Exam tab to apply settings automatically.',
-      hint_ki_lernmodul:'💡 <strong>Learning module:</strong> Click a text block in the page editor first, then generate here.',
-      hint_ki_wiki:'💡 <strong>Wiki:</strong> Generate structured wiki page with [[concept]]-links.',
-      hint_ki_default:'💡 <strong>ILIAS 9:</strong> Click a text block in the page editor first, then generate here.',
-      lm_banner_html:'📝 <strong>Self-check question ready!</strong><br>Click "✨ Generate" to insert it into the current question block.',
-      label_lm_thema:'Page topic:', placeholder_lm_thema:'e.g. Introduction to neurobiology',
-      label_lm_typ:'Page type:',
-      lm_typ_einfuehrung:'Introduction', lm_typ_kerninhalt:'Core content',
-      lm_typ_vertiefung:'Deep dive', lm_typ_zusammenfassung:'Summary',
-      label_lm_lernziel:'Learning objective:', placeholder_lm_lernziel:'e.g. Students can name key concepts of neurobiology',
-      label_lm_zielgruppe:'Target group', label_optional:'(optional)',
-      placeholder_lm_zielgruppe:'e.g. First-year students',
-      label_lm_woerter:'Words',
-      lm_mit_frage:'Add self-check question at the end',
-      label_lm_fragetyp:'Question type:',
-      lm_fragetyp_sc:'Single Choice (one correct answer)',
-      lm_fragetyp_mc:'Multiple Choice (multiple correct answers)',
-      label_wiki_typ:'Wiki page type:',
-      wiki_typ_startseite:'Main page (start page of the wiki)',
-      wiki_typ_unterseite:'Sub-page',
-      wiki_typ_glossar:'Glossary page',
-      label_wiki_thema:'Topic / Page title:',
-      placeholder_wiki_thema:'e.g. Media pedagogy',
-      label_wiki_beschreibung:'Brief description (optional):',
-      placeholder_wiki_beschreibung:'e.g. Fundamentals and key concepts',
-      label_wiki_verlinkungen:'Link sub-pages (optional):',
-      placeholder_wiki_verlinkungen:'e.g. Media literacy, Digital learning, E-learning',
-      hint_wiki_verlinkungen:'Comma- or semicolon-separated list. These will be inserted as headings with [[page name]]-links.',
-      label_wiki_nur_uebersicht:'Overview only without flowing text (pure page list)',
-      hint_wiki_links:'💡 These concepts will be inserted as headings with [[concept]]-links.',
-      label_prompt:'Prompt / Topic:', placeholder_prompt:'e.g. Create a structured introduction page on data protection at the university. Target audience: 1st semester students.',
-      label_woerter_hint:'approx. length of generated text',
-      label_kontext:'📚 Use course context', label_udl:'♿ Apply UDL principles',
-      btn_generate:'✨ Generate',
-      hint_manuell_html:'💡 <strong>ILIAS 9:</strong> Click a text block, then insert. Not working? Plugin copies automatically to clipboard → Ctrl+V in the block.',
-      label_manuell_content:'Content (text or HTML):', btn_insert:'Insert',
-      placeholder_manuell:'Enter text or HTML here...\n\nExample:\n<h2>Introduction</h2>\n<p>In this unit...</p>',
-      hint_pool_html:'📝 Create multiple questions at once and download them as a QTI-ZIP for ILIAS import.',
-      label_modus:'Mode:', pool_modus_ki:'✨ AI generated', pool_modus_datei:'📄 From Word/Text (1:1)',
-      label_pool_thema:'Topic / Prompt:', placeholder_pool_thema:'e.g. Fundamentals of neurobiology — action potential and synaptic transmission. Difficulty: medium. Audience: bachelor students.',
-      label_pool_anzahl:'Number', pool_anzahl_max:'(max. 10)',
-      pool_empfehlung:'💡 Recommendation: max. 10 questions per request for best quality.',
-      label_pool_fragetypen:'Question types:',
-      pool_luecke:'Fill-in-the-blank', pool_freitext:'Free text', pool_zuordnung:'Matching',
-      hint_pool_datei_html:'📄 Upload a Word or text file with pre-written questions. The plugin converts them to GIFT format and creates the QTI file.',
-      label_pool_datei:'File (.docx, .txt or .pdf):',
-      pool_datei_nolimit_html:'💡 No question limit — all questions from the file will be converted (even 90+).',
-      label_pool_datei_prompt:'Interpretation hints for AI',
-      placeholder_pool_datei_prompt:'e.g. "Add the opposite for true/false questions automatically." or "Treat questions as fill-in-the-blank."',
-      btn_pool_generieren:'✨ Generate questions & create QTI', btn_pool_download:'⬇️ Download QTI-ZIP',
-      pool_import_hint:'→ In ILIAS: Question pool → Import → Select ZIP',
-      hint_pruefung_html:'🎓 Automatically applies all standard settings for a summative e-exam.',
-      label_startzeit:'Start time (access start):', placeholder_datum:'DD.MM.YYYY', placeholder_uhrzeit:'HH:MM',
-      btn_startzeit:'⏱ Set',
-      pruefung_startzeit_hint:'At least 30 min. after key handover. Please enter end time manually (consider NTA).',
-      label_bearbeitungszeit:'Processing time (minutes):',
-      btn_pruefungssetup:'🎓 Apply exam settings',
-      btn_einleitungstext:'📝 Insert introduction text',
-      pruefung_pflicht:'⚠️ Required after: check start time + test password → Save.',
-      btn_zurueck:'↩ Close result',
-      hint_audit_html:'📋 Reads the current settings from ILIAS and creates QA documentation.',
-      btn_audit:'📋 Read', btn_copy_tabelle:'📄 Copy',
-      audit_th_einstellung:'Setting', audit_th_wert:'Value', audit_th_status:'Status',
-      audit_offen_label:'⚠️ Open items',
-      audit_dialog_label:'💬 Change settings via AI',
-      placeholder_dialog:'e.g. "Set the course online and limit members to 25"',
-      btn_dialog:'💬 Execute', btn_show_email:'✉️ Show email section',
-      audit_email_label:'Email section (Manageapp)', btn_copy_email:'📋 copy',
-      hint_datei_html:'📄 Insert files (.txt, .md, .html, .docx, .pdf) into the active ILIAS editor.',
-      datei_click:'Click to select', btn_insert_file:'📄 Insert file',
-      status_bereit_prefix:'Ready. Object type: ',
-      // Dynamic strings
-      err_no_thema:'⚠️ Please enter a topic.', err_no_prompt:'⚠️ Please enter a prompt.',
-      err_no_content:'⚠️ Please enter content.', err_no_file:'⚠️ Please select a file.',
-      err_no_fragetyp:'⚠️ Please select at least one question type.',
-      err_no_instruction:'⚠️ Please enter an instruction.',
-      err_audit_first:'⚠️ Please read settings first.',
-      err_no_apikey:'⚠️ No API key — please enter it in the popup.',
-      err_audit_not_loaded:'❌ Audit module not loaded.',
-      err_generic:'❌ Error: ', err_mammoth:'❌ mammoth.js could not be loaded. Check internet connection.',
-      err_copy_failed:'⚠️ Copy failed — please select manually.',
-      err_copy_failed_short:'⚠️ Copy failed.',
-      generating:'⏳ Generating…', generating_content:'⏳ Generating content…',
-      generating_page:'⏳ Generating page content…', generating_frage:'⏳ Generating question…',
-      generating_frage_status:'⏳ Generating self-check question…',
-      inserting_word:'⏳ Inserting Word content…', loading_word:'⏳ Loading Word file…',
-      loading_file:'⏳ Reading file…', extracting_pdf:'⏳ Extracting PDF text…',
-      pool_generating:'⏳ Generating questions…', pool_status:'⏳ Question pool being generated…',
-      pool_converting:'⏳ Converting GIFT → QTI…', pool_creating_zip:'⏳ Creating QTI ZIP…',
-      btn_pruefung_running:'⏳ Applying settings…', status_pruefung_running:'⏳ Applying exam settings…',
-      btn_dialog_running:'⏳ AI processing…', btn_einleitung_running:'⏳ Inserting text…',
-      success_frage:'✅ Question inserted! Please save.',
-      success_word:'✅ Word file inserted! Please click Save.',
-      success_file:'✅ File inserted! Please click Save.',
-      status_bereit_kurz:'Ready.', btn_pruefung_retry:'🎓 Run again',
-      btn_audit_retry:'🔄 Read again', status_dialog_done:'✅ AI dialog executed.',
-      audit_ok:'✅ All settings are correct.', audit_offen_suffix:' open item(s) found.',
-      audit_copy_ok:'✅ Copied!', email_copy_ok:'✅ copied!',
-      show_email_show:'✉️ Show email section', show_email_hide:'✉️ Hide email section',
-      startzeit_set_prefix:'✅ Start time set: ', startzeit_set_suffix:'\nPlease click Save.',
-      startzeit_not_found:'⚠️ Start time field not found — please enter manually.',
-      status_frageneditor:'📝 Question editor detected — adjust prompt and click "✨ Generate".',
-      dialog_changes_suffix:' setting(s) changed:\n', dialog_not_found:'⚠️ Not found: ',
-      dialog_save:'\n\n💾 Please click Save!',
-      hint_frage_modus:'💡 <strong>Question mode:</strong> Enter prompt → Question will be inserted automatically.',
-      einleitung_ready:'📝 Exam conditions text ready! Please: 1. Click text block → 2. Click "Insert" → 3. Save',
-      success_page_inserted:'✅ Page content inserted!\n\n📝 Next step:\n1. In page editor Plus → click question\n2. Choose question type → New question\n3. Plugin detects context → click "✨ Generate"',
-    }
-  };
-
-  function applyPanelTranslations(lang) {
-    _panelLang = lang;
-    const tr = PANEL_TRANSLATIONS[lang] || PANEL_TRANSLATIONS.de;
-    const panel = document.getElementById('ilias-filler-panel');
-    if (!panel) return;
-    panel.querySelectorAll('[data-i18n]').forEach(el => {
-      const v = tr[el.dataset.i18n]; if (v !== undefined) el.textContent = v;
-    });
-    panel.querySelectorAll('[data-i18n-html]').forEach(el => {
-      const v = tr[el.dataset.i18nHtml]; if (v !== undefined) el.innerHTML = v;
-    });
-    panel.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
-      const v = tr[el.dataset.i18nPlaceholder]; if (v !== undefined) el.placeholder = v;
-    });
-    panel.querySelectorAll('[data-i18n-title]').forEach(el => {
-      const v = tr[el.dataset.i18nTitle]; if (v !== undefined) el.title = v;
-    });
-  }
-
   // Nur auf ILIAS-Seiten aktiv
   if (!window.ILIASDetector || !ILIASDetector.isILIAS()) return;
   if (!ILIASDetector.isLoggedIn()) return;
@@ -276,17 +21,6 @@
   const panelContainer = document.createElement('div');
   panelContainer.innerHTML = getPanelHTML(objectType, version);
   document.body.appendChild(panelContainer);
-
-  // Sprache laden und Panel übersetzen
-  try {
-    const _langResult = await ILIASFillerStorage.getMultiple(['language']);
-    _panelLang = _langResult.language || 'de';
-    applyPanelTranslations(_panelLang);
-    const statusEl2 = document.getElementById('ilias-filler-status');
-    if (statusEl2 && _panelLang !== 'de') {
-      statusEl2.textContent = pt('status_bereit_prefix') + ILIASDetector.getObjectTypeLabel(objectType);
-    }
-  } catch(e) {}
 
   // ── Drag & Drop für Panel ────────────────────────────────────────────
   (function makeDraggable() {
@@ -342,7 +76,7 @@
       // Prüfungsbedingungstext vorausfüllen
       const textarea = document.getElementById('ilias-manual-content');
       if (textarea && !textarea.value) {
-        textarea.value = `<h2>Exam Conditions / Prüfungsbedingungen</h2>
+        textarea.value = `<h2>Prüfungsbedingungen</h2>
 <p>Nachfolgend finden Sie die relevanten Regelungen für die Teilnahme an der Klausur. Bitte lesen Sie die Ausführungen sorgfältig. Ihre Zustimmung ist die Voraussetzung, dass Sie die Klausur starten können.</p>
 <ul>
 <li>Ich bin mit der Durchführung als digitale Prüfung einverstanden.</li>
@@ -357,7 +91,7 @@
       }
 
       // Hilfreichen Hinweis setzen
-      ILIASFillerPanel.setStatus(pt('einleitung_ready'));
+      ILIASFillerPanel.setStatus('📝 Prüfungsbedingungstext bereit! Bitte: 1. Textblock anklicken → 2. "Einfügen" klicken → 3. Speichern');
     }, 200);
   }
 
@@ -412,7 +146,6 @@
   // Speichert: Panel sichtbar, aktiver Tab, KI-Prompt, Manuell-Inhalt
   const STATE_KEY = 'ilias-filler-state';
   const LM_CTX_KEY = 'ilias-filler-lm-ctx'; // Separater Key — nur durch Nutzereingabe geschrieben
-  const WIKI_CTX_KEY = 'ilias-filler-wiki-ctx';
 
   function saveLmContext() {
     try {
@@ -459,42 +192,6 @@
     } catch(e) {}
   }
 
-  function saveWikiContext() {
-    try {
-      const thema = document.getElementById('ilias-wiki-thema')?.value || '';
-      const typ = document.getElementById('ilias-wiki-typ')?.value || '';
-      const beschreibung = document.getElementById('ilias-wiki-beschreibung')?.value || '';
-      const verlinkungen = document.getElementById('ilias-wiki-verlinkungen')?.value || '';
-      const umfang = document.getElementById('ilias-wiki-umfang')?.value || '400';
-      const nurUebersicht = document.getElementById('ilias-wiki-nur-uebersicht')?.checked || false;
-      if (!thema) return;
-      sessionStorage.setItem(WIKI_CTX_KEY, JSON.stringify({
-        wikiThema: thema, wikiTyp: typ, wikiBeschreibung: beschreibung,
-        wikiVerlinkungen: verlinkungen, wikiUmfang: umfang, wikiNurUebersicht: nurUebersicht
-      }));
-    } catch(e) {}
-  }
-
-  function restoreWikiContext() {
-    try {
-      const raw = sessionStorage.getItem(WIKI_CTX_KEY);
-      if (!raw) return;
-      const ctx = JSON.parse(raw);
-      const wikiThema = document.getElementById('ilias-wiki-thema');
-      const wikiTyp = document.getElementById('ilias-wiki-typ');
-      const wikiBeschreibung = document.getElementById('ilias-wiki-beschreibung');
-      const wikiVerlinkungen = document.getElementById('ilias-wiki-verlinkungen');
-      const wikiUmfang = document.getElementById('ilias-wiki-umfang');
-      const wikiNurUebersicht = document.getElementById('ilias-wiki-nur-uebersicht');
-      if (wikiThema) wikiThema.value = ctx.wikiThema || '';
-      if (wikiTyp) wikiTyp.value = ctx.wikiTyp || 'unterseite';
-      if (wikiBeschreibung) wikiBeschreibung.value = ctx.wikiBeschreibung || '';
-      if (wikiVerlinkungen) wikiVerlinkungen.value = ctx.wikiVerlinkungen || '';
-      if (wikiUmfang) wikiUmfang.value = ctx.wikiUmfang || '400';
-      if (wikiNurUebersicht && ctx.wikiNurUebersicht) wikiNurUebersicht.checked = true;
-    } catch(e) {}
-  }
-
   function saveState() {
     try {
       const panel = document.getElementById('ilias-filler-panel');
@@ -531,8 +228,6 @@
         if (manualContent && state.manualContent) manualContent.value = state.manualContent;
         // Lernmodul-Kontext separat wiederherstellen
         restoreLmContext();
-        // Wiki-Kontext separat wiederherstellen
-        restoreWikiContext();
       }, 50);
     } catch(e) {}
   }
@@ -572,15 +267,6 @@
   });
   const lmMitFrageEl = document.getElementById('ilias-lm-mit-frage');
   if (lmMitFrageEl) lmMitFrageEl.addEventListener('change', saveLmContext);
-
-  // Wiki-Felder: Kontext bei Änderung separat speichern
-  ['ilias-wiki-thema','ilias-wiki-typ','ilias-wiki-beschreibung','ilias-wiki-verlinkungen','ilias-wiki-umfang'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.addEventListener('input', saveWikiContext);
-    if (el) el.addEventListener('change', saveWikiContext);
-  });
-  const wikiNurUebersichtEl = document.getElementById('ilias-wiki-nur-uebersicht');
-  if (wikiNurUebersichtEl) wikiNurUebersichtEl.addEventListener('change', saveWikiContext);
 
   // State bei Seitenentladung speichern
   window.addEventListener('beforeunload', saveState);
@@ -636,7 +322,7 @@
   (function initUDLToggle() {
     const udlRow = document.getElementById('ilias-ki-udl-row');
     if (!udlRow) return;
-    const udlObjectTypes = ['kursseite', 'lernmodul', 'aufgabe', 'einleitung', 'wiki'];
+    const udlObjectTypes = ['kursseite', 'lernmodul', 'aufgabe', 'einleitung'];
     if (udlObjectTypes.includes(objectType)) {
       udlRow.style.display = 'flex';
     }
@@ -656,7 +342,7 @@
       const frageTyp   = document.getElementById('ilias-lm-frage-typ')?.value        || 'single';
 
       if (!thema) {
-        ILIASFillerPanel.setStatus(pt('err_no_thema'));
+        ILIASFillerPanel.setStatus('⚠️ Bitte ein Thema eingeben.');
         return;
       }
 
@@ -686,8 +372,8 @@
       if (mitFrage) {
         const btn = document.getElementById('ilias-btn-generate');
         btn.disabled = true;
-        btn.textContent = pt('generating_content');
-        ILIASFillerPanel.setStatus(pt('generating_page'));
+        btn.textContent = '⏳ Generiere Inhalt…';
+        ILIASFillerPanel.setStatus('⏳ Generiere Seiteninhalt…');
         const settings = await ILIASFillerStorage.getMultiple(['apiKey', 'language', 'provider', 'customModel']);
         try {
           // Schritt 1: Seiteninhalt
@@ -702,66 +388,20 @@
           await insertContent(inhaltResp.data, objectType);
 
           // Schritt 2: Hinweis — Frage wird im Frageneditor generiert
-          ILIASFillerPanel.setStatus(pt('success_page_inserted'));
+          ILIASFillerPanel.setStatus(
+            '✅ Seiteninhalt eingefügt!\n\n' +
+            '📝 Nächster Schritt:\n' +
+            '1. Im Seiteneditor Plus → Frage anklicken\n' +
+            '2. Fragetyp wählen → Neue Frage\n' +
+            '3. Plugin erkennt Kontext → „✨ Generieren" klicken'
+          );
         } catch(err) {
-          ILIASFillerPanel.setStatus(pt('err_generic') + err.message);
+          ILIASFillerPanel.setStatus('❌ Fehler: ' + err.message);
         } finally {
           btn.disabled = false;
-          btn.textContent = pt('btn_generate');
+          btn.textContent = '✨ Generieren';
         }
         return;
-      }
-    } else if (objectType === 'wiki') {
-      // Wiki-Formularfeld auswerten
-      const thema = document.getElementById('ilias-wiki-thema')?.value.trim() || '';
-      const typ = document.getElementById('ilias-wiki-typ')?.value || 'unterseite';
-      const beschreibung = document.getElementById('ilias-wiki-beschreibung')?.value.trim() || '';
-      const verlinkungen = document.getElementById('ilias-wiki-verlinkungen')?.value.trim() || '';
-      const umfang = document.getElementById('ilias-wiki-umfang')?.value || '400';
-      const nurUebersicht = document.getElementById('ilias-wiki-nur-uebersicht')?.checked || false;
-
-      if (!thema) {
-        ILIASFillerPanel.setStatus(pt('err_no_thema'));
-        return;
-      }
-
-      const typLabels = {
-        startseite: 'Startseite',
-        unterseite: 'Unterseite',
-        glossar: 'Glossarseite'
-      };
-
-      prompt = `Erstelle die ${typLabels[typ]} für ein ILIAS-Wiki zum Thema: ${thema}.`;
-      if (beschreibung) prompt += `\nFokus/Inhalt: ${beschreibung}`;
-
-      if (typ === 'startseite') {
-        if (nurUebersicht) {
-          prompt += `\nStruktur: AUSSCHLIESSLICH eine Übersichtsliste ohne Fließtext. Jede Unterseite als separate Zeile mit <h3>[[Seitenname]]</h3>. Kein zusätzlicher Text.`;
-          if (verlinkungen) {
-            const seiten = verlinkungen.split(/[,;]/).map(s => s.trim()).filter(s => s);
-            prompt += `\nUnterseiten: ${seiten.join(', ')}.`;
-          }
-        } else {
-          prompt += `\nStruktur: 1. Kurze Einleitung (1-2 Absätze). 2. Für jede Unterseite: Überschrift als <h3>[[Seitenname]]</h3>, gefolgt von beschreibendem Text. Text GLEICHMÄSSIG über alle Abschnitte verteilen.`;
-          if (verlinkungen) {
-            const seiten = verlinkungen.split(/[,;]/).map(s => s.trim()).filter(s => s);
-            prompt += `\nUnterseiten (als <h3>[[...]]-Überschriften):\n- ${seiten.join('\n- ')}\n\nGesamt-Umfang: ca. ${umfang} Wörter, GLEICHMÄSSIG verteilt.`;
-          } else {
-            prompt += `\nUmfang: ca. ${umfang} Wörter.`;
-          }
-        }
-      } else if (typ === 'unterseite') {
-        prompt += `\nStruktur: Kompakte Einleitung, Kerninhalt mit Unterabschnitten, Querverweise zu verwandten Themen.\nUmfang: ca. ${umfang} Wörter.`;
-        if (verlinkungen) {
-          const seiten = verlinkungen.split(/[,;]/).map(s => s.trim()).filter(s => s);
-          prompt += `\nSetze diese Themen als [[Begriff]]-Links: ${seiten.join(', ')}.`;
-        }
-      } else if (typ === 'glossar') {
-        prompt += `\nStruktur: Alphabetisch geordnete Begriffsdefinitionen. Jeder Begriff als <h3>Titel</h3> mit folgender Erklärung (1-2 Absätze pro Begriff).\nUmfang: ca. ${umfang} Wörter.`;
-        if (verlinkungen) {
-          const seiten = verlinkungen.split(/[,;]/).map(s => s.trim()).filter(s => s);
-          prompt += `\nBegriffe für das Glossar:\n- ${seiten.join('\n- ')}`;
-        }
       }
     } else {
       // Alle anderen Objekttypen: Prompt aus Textarea lesen
@@ -785,8 +425,8 @@
       if (themaK) {
         const btn = document.getElementById('ilias-btn-generate');
         btn.disabled = true;
-        btn.textContent = pt('generating_frage');
-        ILIASFillerPanel.setStatus(pt('generating_frage_status'));
+        btn.textContent = '⏳ Generiere Frage…';
+        ILIASFillerPanel.setStatus('⏳ Generiere Selbstüberprüfungsfrage…');
         const fragePrompt = `Erstelle eine ${frageTypK === 'multiple' ? 'Multiple Choice' : 'Single Choice'} Frage zur Selbstüberprüfung zum Thema: ${themaK}.${lernzielK ? ' Lernziel: ' + lernzielK : ''} Schwierigkeitsgrad: mittel. Zielgruppe: ${zielgruppeK || 'Studierende'}.`;
         try {
           const settings = await ILIASFillerStorage.getMultiple(['apiKey', 'language', 'provider', 'customModel']);
@@ -801,26 +441,26 @@
           await insertContent(resp.data, 'test');
           const banner = document.getElementById('ilias-lm-frage-banner');
           if (banner) banner.style.display = 'none';
-          ILIASFillerPanel.setStatus(pt('success_frage'));
+          ILIASFillerPanel.setStatus('✅ Frage eingefügt! Bitte speichern.');
         } catch(e) {
-          ILIASFillerPanel.setStatus(pt('err_generic') + e.message);
+          ILIASFillerPanel.setStatus('❌ ' + e.message);
         } finally {
           btn.disabled = false;
-          btn.textContent = pt('btn_generate');
+          btn.textContent = '✨ Generieren';
         }
         return;
       }
     }
 
     if (!prompt) {
-      ILIASFillerPanel.setStatus(pt('err_no_prompt'));
+      ILIASFillerPanel.setStatus('⚠️ Bitte einen Prompt eingeben.');
       return;
     }
 
     const btn = document.getElementById('ilias-btn-generate');
     btn.disabled = true;
-    btn.textContent = pt('generating');
-    ILIASFillerPanel.setStatus(pt('generating_content'));
+    btn.textContent = '⏳ Generiere…';
+    ILIASFillerPanel.setStatus('⏳ Generiere Inhalt…');
 
     try {
       const settings = await ILIASFillerStorage.getMultiple(['apiKey', 'language', 'provider', 'customModel']);
@@ -857,10 +497,10 @@
       await insertContent(response.data, objectType);
 
     } catch (err) {
-      ILIASFillerPanel.setStatus(pt('err_generic') + err.message);
+      ILIASFillerPanel.setStatus('❌ Fehler: ' + err.message);
     } finally {
       btn.disabled = false;
-      btn.textContent = pt('btn_generate');
+      btn.textContent = '✨ Generieren';
     }
   });
 
@@ -868,7 +508,7 @@
   document.getElementById('ilias-btn-insert-manual').addEventListener('click', async () => {
     const content = document.getElementById('ilias-manual-content').value.trim();
     if (!content) {
-      ILIASFillerPanel.setStatus(pt('err_no_content'));
+      ILIASFillerPanel.setStatus('⚠️ Bitte Inhalt eingeben.');
       return;
     }
     // Wrap in HTML-Absatz wenn kein HTML-Tag vorhanden
@@ -906,15 +546,15 @@
       const settings = await ILIASFillerStorage.getMultiple(['ipRange']);
       const ipRange  = settings.ipRange || '';
       pruefungsBtn.disabled = true;
-      pruefungsBtn.textContent = pt('btn_pruefung_running');
-      if (statusEl) { statusEl.textContent = pt('status_pruefung_running'); statusEl.className = 'ilias-filler-status info'; }
+      pruefungsBtn.textContent = '⏳ Setze Einstellungen…';
+      if (statusEl) { statusEl.textContent = '⏳ Setze Prüfungseinstellungen…'; statusEl.className = 'ilias-filler-status info'; }
       // Temporär eigene setStatus verwenden
       const origSetStatus = window.ILIASFillerPanel.setStatus;
       window.ILIASFillerPanel.setStatus = window.ILIASFillerPruefungStatus.setStatus;
       await PruefungsSetupFiller.setupSummativePruefung({ minuten, ipRange });
       window.ILIASFillerPanel.setStatus = origSetStatus;
       pruefungsBtn.disabled = false;
-      pruefungsBtn.textContent = pt('btn_pruefung_retry');
+      pruefungsBtn.textContent = '🎓 Erneut ausführen';
     });
   }
 
@@ -923,8 +563,8 @@
     zurueckBtn.addEventListener('click', () => {
       if (resultDiv) resultDiv.style.display = 'none';
       if (resultText) resultText.textContent = '';
-      if (pruefungsBtn) pruefungsBtn.textContent = pt('btn_pruefungssetup');
-      if (statusEl) { statusEl.textContent = pt('status_bereit_kurz'); statusEl.className = 'ilias-filler-status info'; }
+      if (pruefungsBtn) pruefungsBtn.textContent = '🎓 Prüfungseinstellungen setzen';
+      if (statusEl) { statusEl.textContent = 'Bereit.'; statusEl.className = 'ilias-filler-status info'; }
     });
   }
 
@@ -970,9 +610,9 @@
 
       const result = window.PruefungsAudit ? window.PruefungsAudit.run(objectType) : null;
       if (!result) {
-        ILIASFillerPanel.setStatus(pt('err_audit_not_loaded'));
+        ILIASFillerPanel.setStatus('❌ Audit-Modul nicht geladen.');
         auditBtn.disabled = false;
-        auditBtn.textContent = pt('btn_audit');
+        auditBtn.textContent = '📋 Auslesen';
         return;
       }
       _lastAuditResult = result;
@@ -992,12 +632,12 @@
       if (copyTabelleBtn) copyTabelleBtn.style.display = 'block';
 
       const hinweis = result.doku.offenePunkte.length > 0
-        ? '⚠️ ' + result.doku.offenePunkte.length + pt('audit_offen_suffix')
-        : pt('audit_ok');
+        ? '⚠️ ' + result.doku.offenePunkte.length + ' offene Punkt(e) gefunden.'
+        : '✅ Alle Einstellungen in Ordnung.';
       ILIASFillerPanel.setStatus(hinweis);
 
       auditBtn.disabled = false;
-      auditBtn.textContent = pt('btn_audit_retry');
+      auditBtn.textContent = '🔄 Erneut auslesen';
     });
   }
 
@@ -1005,7 +645,9 @@
     showEmailBtn.addEventListener('click', () => {
       const isVisible = auditEmailWrap && auditEmailWrap.style.display !== 'none';
       if (auditEmailWrap) auditEmailWrap.style.display = isVisible ? 'none' : 'block';
-      showEmailBtn.textContent = isVisible ? pt('show_email_show') : pt('show_email_hide');
+      showEmailBtn.textContent = isVisible
+        ? '✉️ E-Mail-Abschnitt anzeigen'
+        : '✉️ E-Mail-Abschnitt ausblenden';
     });
   }
 
@@ -1014,10 +656,10 @@
       if (!_lastAuditResult) return;
       try {
         await navigator.clipboard.writeText(_lastAuditResult.doku.volltext);
-        copyTabelleBtn.textContent = pt('audit_copy_ok');
-        setTimeout(() => { copyTabelleBtn.textContent = pt('btn_copy_tabelle'); }, 2000);
+        copyTabelleBtn.textContent = '✅ Kopiert!';
+        setTimeout(() => { copyTabelleBtn.textContent = '📄 Kopieren'; }, 2000);
       } catch(e) {
-        ILIASFillerPanel.setStatus(pt('err_copy_failed'));
+        ILIASFillerPanel.setStatus('⚠️ Kopieren fehlgeschlagen — bitte manuell markieren.');
       }
     });
   }
@@ -1027,10 +669,10 @@
       if (!_lastAuditResult) return;
       try {
         await navigator.clipboard.writeText(_lastAuditResult.email);
-        copyEmailBtn.textContent = pt('email_copy_ok');
-        setTimeout(() => { copyEmailBtn.textContent = pt('btn_copy_email'); }, 2000);
+        copyEmailBtn.textContent = '✅ kopiert!';
+        setTimeout(() => { copyEmailBtn.textContent = '📋 kopieren'; }, 2000);
       } catch(e) {
-        ILIASFillerPanel.setStatus(pt('err_copy_failed_short'));
+        ILIASFillerPanel.setStatus('⚠️ Kopieren fehlgeschlagen.');
       }
     });
   }
@@ -1046,7 +688,7 @@
       const uhrzeit = uhrzeitInput ? uhrzeitInput.value.trim() : '';
 
       if (!datum || !uhrzeit) {
-        ILIASFillerPanel.setStatus(_panelLang === 'en' ? '⚠️ Please enter date and time.' : '⚠️ Bitte Datum und Uhrzeit eingeben.');
+        ILIASFillerPanel.setStatus('⚠️ Bitte Datum und Uhrzeit eingeben.');
         return;
       }
 
@@ -1131,9 +773,9 @@
       }
 
       if (gesetzt) {
-        ILIASFillerPanel.setStatus(pt('startzeit_set_prefix') + datum + ' ' + uhrzeit + pt('startzeit_set_suffix'));
+        ILIASFillerPanel.setStatus('✅ Startzeit eingetragen: ' + datum + ' ' + uhrzeit + '\nBitte Speichern klicken.');
       } else {
-        ILIASFillerPanel.setStatus(pt('startzeit_not_found'));
+        ILIASFillerPanel.setStatus('⚠️ Startzeit-Feld nicht gefunden — bitte manuell eintragen.');
       }
     });
   }
@@ -1200,14 +842,14 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
   if (dialogBtn) {
     dialogBtn.addEventListener('click', async () => {
       const prompt = dialogPrompt ? dialogPrompt.value.trim() : '';
-      if (!prompt) { ILIASFillerPanel.setStatus(pt('err_no_instruction')); return; }
-      if (!_lastAuditResult) { ILIASFillerPanel.setStatus(pt('err_audit_first')); return; }
+      if (!prompt) { ILIASFillerPanel.setStatus('⚠️ Bitte eine Anweisung eingeben.'); return; }
+      if (!_lastAuditResult) { ILIASFillerPanel.setStatus('⚠️ Bitte zuerst Einstellungen auslesen.'); return; }
 
       const settings = await ILIASFillerStorage.getMultiple(['apiKey', 'provider', 'customModel']);
-      if (!settings.apiKey) { ILIASFillerPanel.setStatus(pt('err_no_apikey')); return; }
+      if (!settings.apiKey) { ILIASFillerPanel.setStatus('⚠️ Kein API Key — bitte im Popup eintragen.'); return; }
 
       dialogBtn.disabled = true;
-      dialogBtn.textContent = pt('btn_dialog_running');
+      dialogBtn.textContent = '⏳ KI interpretiert…';
 
       const felder    = objectType === 'kurs' ? KURS_FELDER : BUCHUNGSPOOL_FELDER;
       const system    = buildDialogSystem(felder, _lastAuditResult.doku.volltext);
@@ -1233,12 +875,12 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
           throw new Error('Keine Änderungen erkannt — bitte Anweisung präzisieren.');
 
         const { erledigt, fehlgeschlagen } = applyDialogChanges(changes);
-        let msg = '✅ ' + erledigt.length + pt('dialog_changes_suffix') + erledigt.join('\n');
-        if (fehlgeschlagen.length > 0) msg += '\n\n' + pt('dialog_not_found') + fehlgeschlagen.join(', ');
-        msg += pt('dialog_save');
+        let msg = '✅ ' + erledigt.length + ' Einstellung(en) geändert:\n' + erledigt.join('\n');
+        if (fehlgeschlagen.length > 0) msg += '\n\n⚠️ Nicht gefunden: ' + fehlgeschlagen.join(', ');
+        msg += '\n\n💾 Bitte Speichern klicken!';
 
         if (dialogResult) { dialogResult.textContent = msg; dialogResult.style.display = 'block'; }
-        ILIASFillerPanel.setStatus(pt('status_dialog_done'));
+        ILIASFillerPanel.setStatus('✅ KI-Dialog ausgeführt.');
 
       } catch(err) {
         if (dialogResult) { dialogResult.textContent = '❌ ' + err.message; dialogResult.style.display = 'block'; }
@@ -1246,7 +888,7 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
       }
 
       dialogBtn.disabled = false;
-      dialogBtn.textContent = pt('btn_dialog');
+      dialogBtn.textContent = '💬 Ausführen';
     });
   }
 
@@ -1254,10 +896,10 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
   if (einleitungBtn) {
     einleitungBtn.addEventListener('click', async () => {
       einleitungBtn.disabled = true;
-      einleitungBtn.textContent = pt('btn_einleitung_running');
+      einleitungBtn.textContent = '⏳ Füge Text ein…';
       await PruefungsSetupFiller.insertEinleitungstext();
       einleitungBtn.disabled = false;
-      einleitungBtn.textContent = pt('btn_einleitungstext');
+      einleitungBtn.textContent = '📝 Einleitungstext einfügen';
     });
   }
 
@@ -1291,17 +933,17 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
   document.getElementById('ilias-btn-insert-file').addEventListener('click', async () => {
     const file = fileInput.files[0];
     if (!file) {
-      ILIASFillerPanel.setStatus(pt('err_no_file'));
+      ILIASFillerPanel.setStatus('⚠️ Bitte eine Datei auswählen.');
       return;
     }
 
     // .docx: mammoth.js verwenden
     if (file.name.endsWith('.docx')) {
-      ILIASFillerPanel.setStatus(pt('loading_word'));
+      ILIASFillerPanel.setStatus('⏳ Lade Word-Datei…');
       try {
         const mammoth = await loadMammoth();
         if (!mammoth) {
-          ILIASFillerPanel.setStatus(pt('err_mammoth'));
+          ILIASFillerPanel.setStatus('❌ mammoth.js konnte nicht geladen werden. Internetverbindung prüfen.');
           return;
         }
         const arrayBuffer = await file.arrayBuffer();
@@ -1347,29 +989,31 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
           .replace(/<img[^>]*src="#"[^>]*>/g, '')
           .replace(/<p>\s*<\/p>/g, '');
 
-        ILIASFillerPanel.setStatus(pt('inserting_word'));
+        ILIASFillerPanel.setStatus('⏳ Füge Word-Inhalt ein…');
         await insertContent(cleanHtml, objectType);
 
+        // Zusammenfassung
         if (imageCount > 0) {
           ILIASFillerPanel.setStatus(
-            (_panelLang === 'en'
-              ? `✅ Text inserted! Please click Save.\n\n🖼️ ${imageCount} image(s) were not included — ILIAS filters Base64 images when saving.\nPlease insert images manually via Insert → Image → Media library.`
-              : `✅ Text eingefügt! Bitte Speichern klicken.\n\n🖼️ ${imageCount} Bild(er) wurden nicht übernommen — ILIAS filtert Base64-Bilder beim Speichern.\nBitte die Bilder manuell über Einfügen → Bild → Mediathek einbinden.`)
+            '✅ Text eingefügt! Bitte Speichern klicken.\n\n' +
+            '🖼️ ' + imageCount + ' Bild(er) wurden nicht übernommen — ILIAS filtert Base64-Bilder beim Speichern.\n' +
+            'Bitte die Bilder manuell über Einfügen → Bild → Mediathek einbinden.'
           );
         } else {
-          ILIASFillerPanel.setStatus(pt('success_word'));
+          ILIASFillerPanel.setStatus('✅ Word-Datei eingefügt! Bitte Speichern klicken.');
         }
       } catch (err) {
-        ILIASFillerPanel.setStatus(pt('err_generic') + err.message);
+        ILIASFillerPanel.setStatus('❌ Word-Fehler: ' + err.message);
       }
       return;
     }
 
-    ILIASFillerPanel.setStatus(pt('loading_file'));
+    // Alle anderen Formate: normaler Textread
+    ILIASFillerPanel.setStatus('⏳ Lese Datei…');
     try {
       let fileContent, htmlContent;
       if (file.name.endsWith('.pdf')) {
-        ILIASFillerPanel.setStatus(pt('extracting_pdf'));
+        ILIASFillerPanel.setStatus('⏳ Extrahiere PDF-Text…');
         fileContent = await extrahierePdfText(file);
         htmlContent = fileToHTML(fileContent, file.name);
       } else {
@@ -1377,9 +1021,9 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
         htmlContent = fileToHTML(fileContent, file.name);
       }
       await insertContent(htmlContent, objectType);
-      ILIASFillerPanel.setStatus(pt('success_file'));
+      ILIASFillerPanel.setStatus('✅ Datei eingefügt! Bitte Speichern klicken.');
     } catch (err) {
-      ILIASFillerPanel.setStatus(pt('err_generic') + err.message);
+      ILIASFillerPanel.setStatus('❌ Datei-Fehler: ' + err.message);
     }
   });
 
@@ -1392,7 +1036,7 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
 
       // Hint anpassen
       const hint = document.getElementById('ilias-filler-hint-ki');
-      if (hint) hint.innerHTML = pt('hint_frage_modus');
+      if (hint) hint.innerHTML = '💡 <strong>Fragen-Modus:</strong> Prompt eingeben → Frage wird automatisch eingetragen.';
 
       // Lernmodul-Formularfelder ausblenden
       ['ilias-lm-thema','ilias-lm-typ','ilias-lm-lernziel','ilias-lm-zielgruppe',
@@ -1440,7 +1084,7 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
         } catch(e) {}
       }
 
-      ILIASFillerPanel.setStatus(pt('status_frageneditor'));
+      ILIASFillerPanel.setStatus('📝 Frageneditor erkannt — Prompt anpassen und „✨ Generieren" klicken.');
     }
 
     if (document.querySelector(FRAGE_SEL)) {
@@ -1494,8 +1138,8 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
     const zusammenfassung = document.getElementById('pool-zusammenfassung');
     ergebnisDiv.style.display = 'none';
     btn.disabled = true;
-    btn.textContent = pt('pool_generating');
-    ILIASFillerPanel.setStatus(pt('pool_status'));
+    btn.textContent = '⏳ Generiere Fragen…';
+    ILIASFillerPanel.setStatus('⏳ Fragenpool wird generiert…');
 
     try {
       let giftText = '';
@@ -1512,8 +1156,8 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
         const mitZuordnung = document.getElementById('pool-typ-zuordnung')?.checked;
         const useKontext = document.getElementById('pool-kontext')?.checked || false;
 
-        if (!thema) { ILIASFillerPanel.setStatus(pt('err_no_thema')); btn.disabled = false; btn.textContent = pt('btn_pool_generieren'); return; }
-        if (!mitSC && !mitMC && !mitLuecke && !mitFreitext && !mitZuordnung) { ILIASFillerPanel.setStatus(pt('err_no_fragetyp')); btn.disabled = false; btn.textContent = pt('btn_pool_generieren'); return; }
+        if (!thema) { ILIASFillerPanel.setStatus('⚠️ Bitte ein Thema eingeben.'); btn.disabled = false; btn.textContent = '✨ Fragen generieren & QTI erstellen'; return; }
+        if (!mitSC && !mitMC && !mitLuecke && !mitFreitext && !mitZuordnung) { ILIASFillerPanel.setStatus('⚠️ Bitte mindestens einen Fragetyp auswählen.'); btn.disabled = false; btn.textContent = '✨ Fragen generieren & QTI erstellen'; return; }
 
         const typen = [];
         if (mitSC) typen.push('Single Choice');
@@ -1561,10 +1205,10 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
       } else {
         // Datei-Modus: Word/txt lesen und per KI in GIFT übersetzen
         const fileInput = document.getElementById('pool-datei-input');
-        if (!fileInput?.files?.length) { ILIASFillerPanel.setStatus(pt('err_no_file')); btn.disabled = false; btn.textContent = pt('btn_pool_generieren'); return; }
+        if (!fileInput?.files?.length) { ILIASFillerPanel.setStatus('⚠️ Bitte eine Datei auswählen.'); btn.disabled = false; btn.textContent = '✨ Fragen generieren & QTI erstellen'; return; }
         const file = fileInput.files[0];
         let rohText = '';
-        ILIASFillerPanel.setStatus(pt('loading_file'));
+        ILIASFillerPanel.setStatus('⏳ Lese Datei…');
         if (file.name.endsWith('.docx')) {
           const ab = await file.arrayBuffer();
           const result = await mammoth.extractRawText({ arrayBuffer: ab });
@@ -1575,7 +1219,26 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
           rohText = await file.text();
         }
         const dateiPromptHinweis = document.getElementById('pool-datei-prompt')?.value.trim() || '';
-        const prompt = `Übersetze die folgenden Fragen ins Moodle GIFT-Format. Erkenne den Fragetyp automatisch (SC, MC, Lückentext, Wahr/Falsch).${dateiPromptHinweis ? '\n\nWichtige Hinweise zur Interpretation:\n' + dateiPromptHinweis : ''}\n\nFragen:\n${rohText}`;
+        const prompt = `Übersetze die folgenden Fragen VOLLSTÄNDIG und VERLUSTFREI ins Moodle GIFT-Format.
+
+PFLICHT: Jede einzelne Frage im Dokument muss im Output erscheinen. Zähle die Fragen im Input und stelle sicher, dass die gleiche Anzahl im Output vorhanden ist. Überspringe keine Frage, auch wenn die Formatierung ungewöhnlich ist.
+
+FRAGETYP: Standardmäßig Single-Choice (SC). Erkenne MC, Lückentext oder Wahr/Falsch nur wenn eindeutig angegeben.
+
+FORMAT-ERKENNUNG (prüfe in dieser Reihenfolge):
+1. Erste Antwortoption ist die richtige → markiere sie mit = (Gleichheitszeichen), alle anderen mit ~
+2. Richtige Antwort ist mit * oder Sternchen markiert → markiere diese mit =, alle anderen mit ~
+3. Unter den Antwortoptionen steht "Richtige Antwort: X", "Antwort: X" oder "Lösung: X" → markiere die genannte Option mit =, alle anderen mit ~
+
+GIFT-AUSGABE-REGELN:
+- Jede Frage beginnt mit einer neuen Zeile ::Titel:: (Titel = erste 5 Wörter der Frage)
+- Dann die Frage in geschweifte Klammern: { }
+- Richtige Antwort: =Antworttext
+- Falsche Antworten: ~Antworttext
+- Zwischen Fragen: eine Leerzeile
+- Keine Erklärungen, kein Kommentar, nur GIFT-Syntax
+
+${dateiPromptHinweis ? 'ZUSÄTZLICHE HINWEISE:\n' + dateiPromptHinweis + '\n\n' : ''}Fragen:\n${rohText}`;
         const response = await sendToBackground({
           type: 'CLAUDE_API_REQUEST',
           payload: { prompt, objectType: 'fragenpool', apiKey: settings.apiKey,
@@ -1587,8 +1250,8 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
       }
 
       // GIFT → QTI konvertieren
-      ILIASFillerPanel.setStatus(pt('pool_converting'));
-      btn.textContent = pt('pool_creating_zip');
+      ILIASFillerPanel.setStatus('⏳ Konvertiere GIFT → QTI…');
+      btn.textContent = '⏳ Erstelle QTI-ZIP…';
       const { qtiXml, anzahlFragen, typenStat, qplXml, manifestXml } = giftZuQTI(giftText);
 
       // ZIP mit korrekter ILIAS-Struktur erstellen
@@ -1620,19 +1283,19 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
       window._poolZipName = zipName;
 
       // Zusammenfassung anzeigen
-      zusammenfassung.innerHTML = _panelLang === 'en'
-        ? `✅ <strong>${anzahlFragen} questions</strong> generated<br>📊 ${typenStat}<br>📦 QTI-ZIP ready for download<br><span style="font-size:10px;color:#777;">→ In ILIAS: Question pool → Import → Select ZIP</span>`
-        : `✅ <strong>${anzahlFragen} Fragen</strong> generiert<br>📊 ${typenStat}<br>📦 QTI-ZIP bereit zum Download<br><span style="font-size:10px;color:#777;">→ In ILIAS: Fragenpool → Importieren → ZIP auswählen</span>`;
+      zusammenfassung.innerHTML =
+        `✅ <strong>${anzahlFragen} Fragen</strong> generiert<br>` +
+        `📊 ${typenStat}<br>` +
+        `📦 QTI-ZIP bereit zum Download<br>` +
+        `<span style="font-size:10px;color:#777;">→ In ILIAS: Fragenpool → Importieren → ZIP auswählen</span>`;
       ergebnisDiv.style.display = 'block';
-      ILIASFillerPanel.setStatus(_panelLang === 'en'
-        ? `✅ ${anzahlFragen} questions created — QTI-ZIP ready!`
-        : `✅ ${anzahlFragen} Fragen erstellt — QTI-ZIP bereit!`);
+      ILIASFillerPanel.setStatus(`✅ ${anzahlFragen} Fragen erstellt — QTI-ZIP bereit!`);
 
     } catch(err) {
-      ILIASFillerPanel.setStatus(pt('err_generic') + err.message);
+      ILIASFillerPanel.setStatus('❌ Fehler: ' + err.message);
     } finally {
       btn.disabled = false;
-      btn.textContent = pt('btn_pool_generieren');
+      btn.textContent = '✨ Fragen generieren & QTI erstellen';
     }
   });
 
@@ -2146,7 +1809,7 @@ ${feedbacks}
     const fillers = {
       lernmodul: window.LernmodulFiller,
       kursseite: window.KursseiteFiller,
-      wiki:      window.WikiFiller,
+      wiki:      window.KursseiteFiller,
       test:      window.TestFiller,
       aufgabe:   window.AufgabeFiller
     };
@@ -2265,25 +1928,20 @@ ${feedbacks}
   // ---- Panel HTML ----
   function getPanelHTML(objectType, version) {
     const typeLabel = ILIASDetector.getObjectTypeLabel(objectType);
-    const kiHintKey = objectType === 'test' ? 'hint_ki_test'
-      : objectType === 'pruefungssetup' ? 'hint_ki_pruefung'
-      : objectType === 'lernmodul' ? 'hint_ki_lernmodul'
-      : objectType === 'wiki' ? 'hint_ki_wiki'
-      : 'hint_ki_default';
     return `
 <div id="ilias-filler-panel">
   <div id="ilias-filler-header">
     <span class="ilias-filler-title">✏️ ILIAS Content Filler</span>
-    <button id="ilias-filler-close" title="Schließen" data-i18n-title="btn_close_title">✕</button>
+    <button id="ilias-filler-close" title="Schließen">✕</button>
   </div>
 
   <div id="ilias-filler-tabs">
-    <button class="ilias-filler-tab active" data-tab="ki" data-i18n="tab_ki">🤖 KI</button>
-    <button class="ilias-filler-tab" data-tab="manuell" data-i18n="tab_manuell">✏️ Manuell</button>
-    <button class="ilias-filler-tab" data-tab="datei" data-i18n="tab_datei">📄 Datei</button>
-    <button class="ilias-filler-tab" data-tab="pool" data-i18n="tab_pool">📝 Pool</button>
-    <button class="ilias-filler-tab" data-tab="pruefung" id="ilias-tab-btn-pruefung" style="display:${objectType === 'pruefungssetup' ? 'flex' : 'none'}" data-i18n="tab_pruefung">🎓 Prüfung</button>
-    <button class="ilias-filler-tab" data-tab="audit" id="ilias-tab-btn-audit" style="display:${['pruefungssetup','kurs','buchungspool','buchungsplan'].includes(objectType) ? 'flex' : 'none'}" data-i18n="tab_audit">📋 Audit</button>
+    <button class="ilias-filler-tab active" data-tab="ki">🤖 KI</button>
+    <button class="ilias-filler-tab" data-tab="manuell">✏️ Manuell</button>
+    <button class="ilias-filler-tab" data-tab="datei">📄 Datei</button>
+    <button class="ilias-filler-tab" data-tab="pool">📝 Pool</button>
+    <button class="ilias-filler-tab" data-tab="pruefung" id="ilias-tab-btn-pruefung" style="display:${objectType === 'pruefungssetup' ? 'flex' : 'none'}">🎓 Prüfung</button>
+    <button class="ilias-filler-tab" data-tab="audit" id="ilias-tab-btn-audit" style="display:${['pruefungssetup','kurs','buchungspool','buchungsplan'].includes(objectType) ? 'flex' : 'none'}">📋 Audit</button>
   </div>
 
   <div id="ilias-filler-body">
@@ -2291,10 +1949,10 @@ ${feedbacks}
     <!-- KI Tab -->
     <div class="ilias-filler-tab-panel active" id="ilias-tab-ki">
       <label class="ilias-filler-label">
-        <span data-i18n="label_detected_type">Erkannter Typ:</span>
+        Erkannter Typ:
         <span id="ilias-detected-type" class="ilias-filler-badge">${typeLabel}</span>
       </label>
-      <div class="ilias-filler-hint" id="ilias-filler-hint-ki" data-i18n-html="${kiHintKey}">
+      <div class="ilias-filler-hint" id="ilias-filler-hint-ki">
         ${objectType === 'test'
           ? '💡 <strong>Test-Modus:</strong> Prompt eingeben → JSON wird generiert → Fragetext + Antworten automatisch eingetragen.'
           : objectType === 'pruefungssetup'
@@ -2305,37 +1963,39 @@ ${feedbacks}
       </div>
 
       ${objectType === 'lernmodul' ? `
-      <div id="ilias-lm-frage-banner" style="display:none;background:#1a2a1a;border-left:3px solid #6ee7a0;border-radius:4px;padding:8px 10px;margin-bottom:8px;font-size:11px;color:#90c890;line-height:1.5;" data-i18n-html="lm_banner_html">
+      <!-- Banner: erscheint wenn Frage wartet -->
+      <div id="ilias-lm-frage-banner" style="display:none;background:#1a2a1a;border-left:3px solid #6ee7a0;border-radius:4px;padding:8px 10px;margin-bottom:8px;font-size:11px;color:#90c890;line-height:1.5;">
         📝 <strong>Selbstüberprüfungsfrage bereit!</strong><br>
         Klicke auf „✨ Generieren" um sie in den aktuellen Frageblock einzufügen.
       </div>
-      <label class="ilias-filler-label" for="ilias-lm-thema" data-i18n="label_lm_thema">Thema der Seite:</label>
+      <!-- Lernmodul: strukturiertes Formular -->
+      <label class="ilias-filler-label" for="ilias-lm-thema">Thema der Seite:</label>
       <input type="text" id="ilias-lm-thema" class="ilias-filler-textarea"
         style="min-height:unset;padding:7px 8px;resize:none;"
-        placeholder="z.B. Einführung in die Neurobiologie" data-i18n-placeholder="placeholder_lm_thema">
+        placeholder="z.B. Einführung in die Neurobiologie">
 
-      <label class="ilias-filler-label" for="ilias-lm-typ" style="margin-top:8px;" data-i18n="label_lm_typ">Seitentyp:</label>
+      <label class="ilias-filler-label" for="ilias-lm-typ" style="margin-top:8px;">Seitentyp:</label>
       <select id="ilias-lm-typ" style="width:100%;padding:7px 8px;border:1px solid #555;border-radius:4px;background:#2e2e2e;color:#fff;font-size:12px;margin-bottom:6px;">
-        <option value="einfuehrung" data-i18n="lm_typ_einfuehrung">Einführung</option>
-        <option value="kerninhalt" data-i18n="lm_typ_kerninhalt">Kerninhalt</option>
-        <option value="vertiefung" data-i18n="lm_typ_vertiefung">Vertiefung</option>
-        <option value="zusammenfassung" data-i18n="lm_typ_zusammenfassung">Zusammenfassung</option>
+        <option value="einfuehrung">Einführung</option>
+        <option value="kerninhalt">Kerninhalt</option>
+        <option value="vertiefung">Vertiefung</option>
+        <option value="zusammenfassung">Zusammenfassung</option>
       </select>
 
-      <label class="ilias-filler-label" for="ilias-lm-lernziel" data-i18n="label_lm_lernziel">Lernziel:</label>
+      <label class="ilias-filler-label" for="ilias-lm-lernziel">Lernziel:</label>
       <input type="text" id="ilias-lm-lernziel" class="ilias-filler-textarea"
         style="min-height:unset;padding:7px 8px;resize:none;"
-        placeholder="z.B. Studierende können Grundbegriffe der Neurobiologie benennen" data-i18n-placeholder="placeholder_lm_lernziel">
+        placeholder="z.B. Studierende können Grundbegriffe der Neurobiologie benennen">
 
       <div style="display:flex;gap:6px;margin-top:6px;">
         <div style="flex:1;">
-          <label class="ilias-filler-label" for="ilias-lm-zielgruppe"><span data-i18n="label_lm_zielgruppe">Zielgruppe</span> <span style="font-weight:400;color:#777;" data-i18n="label_optional">(optional)</span></label>
+          <label class="ilias-filler-label" for="ilias-lm-zielgruppe">Zielgruppe <span style="font-weight:400;color:#777;">(optional)</span></label>
           <input type="text" id="ilias-lm-zielgruppe" class="ilias-filler-textarea"
             style="min-height:unset;padding:7px 8px;resize:none;"
-            placeholder="z.B. Erstsemester" data-i18n-placeholder="placeholder_lm_zielgruppe">
+            placeholder="z.B. Erstsemester">
         </div>
         <div style="width:80px;">
-          <label class="ilias-filler-label" for="ilias-lm-umfang" data-i18n="label_lm_woerter">Wörter</label>
+          <label class="ilias-filler-label" for="ilias-lm-umfang">Wörter</label>
           <input type="number" id="ilias-lm-umfang" value="300" min="100" max="800"
             style="width:100%;padding:7px 8px;border:1px solid #555;border-radius:4px;background:#2e2e2e;color:#fff;font-size:12px;box-sizing:border-box;">
         </div>
@@ -2343,121 +2003,87 @@ ${feedbacks}
 
       <label style="display:flex;align-items:center;gap:8px;margin-top:10px;cursor:pointer;">
         <input type="checkbox" id="ilias-lm-mit-frage" style="width:14px;height:14px;cursor:pointer;">
-        <span style="font-size:12px;color:#ccc;" data-i18n="lm_mit_frage">Selbstüberprüfungsfrage am Ende einfügen</span>
+        <span style="font-size:12px;color:#ccc;">Selbstüberprüfungsfrage am Ende einfügen</span>
       </label>
       <div id="ilias-lm-frage-optionen" style="display:none;margin-top:6px;padding:8px;background:#252525;border-radius:4px;border:1px solid #444;">
-        <label class="ilias-filler-label" style="margin-top:0;" data-i18n="label_lm_fragetyp">Fragetyp:</label>
+        <label class="ilias-filler-label" style="margin-top:0;">Fragetyp:</label>
         <select id="ilias-lm-frage-typ" style="width:100%;padding:6px 8px;border:1px solid #555;border-radius:4px;background:#2e2e2e;color:#fff;font-size:12px;">
-          <option value="single" data-i18n="lm_fragetyp_sc">Single Choice (eine richtige Antwort)</option>
-          <option value="multiple" data-i18n="lm_fragetyp_mc">Multiple Choice (mehrere richtige Antworten)</option>
+          <option value="single">Single Choice (eine richtige Antwort)</option>
+          <option value="multiple">Multiple Choice (mehrere richtige Antworten)</option>
         </select>
       </div>
-      ` : objectType === 'wiki' ? `
-      <label class="ilias-filler-label" for="ilias-wiki-typ" data-i18n="label_wiki_typ">Wiki-Seitentyp:</label>
-      <select id="ilias-wiki-typ" style="width:100%;padding:7px 8px;border:1px solid #555;border-radius:4px;background:#2e2e2e;color:#fff;font-size:12px;margin-bottom:6px;">
-        <option value="startseite" data-i18n="wiki_typ_startseite">Startseite (Hauptseite des Wikis)</option>
-        <option value="unterseite" data-i18n="wiki_typ_unterseite" selected>Unterseite</option>
-        <option value="glossar" data-i18n="wiki_typ_glossar">Glossarseite</option>
-      </select>
-
-      <label class="ilias-filler-label" for="ilias-wiki-thema" data-i18n="label_wiki_thema">Thema / Seitentitel:</label>
-      <input type="text" id="ilias-wiki-thema" class="ilias-filler-textarea"
-        style="min-height:unset;padding:7px 8px;resize:none;"
-        placeholder="z.B. Medienpädagogik" data-i18n-placeholder="placeholder_wiki_thema">
-
-      <label class="ilias-filler-label" for="ilias-wiki-beschreibung" data-i18n="label_wiki_beschreibung">Kurzbeschreibung (optional):</label>
-      <input type="text" id="ilias-wiki-beschreibung" class="ilias-filler-textarea"
-        style="min-height:unset;padding:7px 8px;resize:none;"
-        placeholder="z.B. Grundlagen und Schlüsselbegriffe" data-i18n-placeholder="placeholder_wiki_beschreibung">
-
-      <label class="ilias-filler-label" for="ilias-wiki-verlinkungen" style="margin-top:8px;" data-i18n="label_wiki_verlinkungen">Unterseiten verlinken (optional):</label>
-      <input type="text" id="ilias-wiki-verlinkungen" class="ilias-filler-textarea"
-        style="min-height:unset;padding:7px 8px;resize:none;margin-bottom:4px;"
-        placeholder="z.B. Medienkompetenz, Digitale Bildung, E-Learning" data-i18n-placeholder="placeholder_wiki_verlinkungen">
-      <div class="ilias-filler-hint" style="font-size:10px;margin-bottom:8px;" data-i18n="hint_wiki_verlinkungen">Komma- oder Semikolon-getrennte Liste. Diese werden als Überschriften mit [[Seitenname]]-Links eingefügt.</div>
-
-      <div style="width:80px;">
-        <label class="ilias-filler-label" for="ilias-wiki-umfang" data-i18n="label_lm_woerter">Wörter</label>
-        <input type="number" id="ilias-wiki-umfang" value="400" min="100" max="800"
-          style="width:100%;padding:7px 8px;border:1px solid #555;border-radius:4px;background:#2e2e2e;color:#fff;font-size:12px;box-sizing:border-box;">
-      </div>
-
-      <label style="display:flex;align-items:center;gap:8px;margin-top:10px;cursor:pointer;">
-        <input type="checkbox" id="ilias-wiki-nur-uebersicht" style="width:14px;height:14px;cursor:pointer;" checked>
-        <span style="font-size:12px;color:#ccc;" data-i18n="label_wiki_nur_uebersicht">Nur Übersicht ohne Fließtext (reine Seitenliste)</span>
-      </label>
       ` : `
-      <label class="ilias-filler-label" for="ilias-ki-prompt" data-i18n="label_prompt">Prompt / Thema:</label>
+      <!-- Standard: einfache Textarea -->
+      <label class="ilias-filler-label" for="ilias-ki-prompt">Prompt / Thema:</label>
       <textarea id="ilias-ki-prompt" class="ilias-filler-textarea"
-        placeholder="z.B. Erstelle eine strukturierte Einführungsseite zum Thema Datenschutz an der Hochschule. Zielgruppe: Studierende im 1. Semester."
-        data-i18n-placeholder="placeholder_prompt"></textarea>
+        placeholder="z.B. Erstelle eine strukturierte Einführungsseite zum Thema Datenschutz an der Hochschule. Zielgruppe: Studierende im 1. Semester."></textarea>
       <div style="display:flex;align-items:center;gap:8px;margin-top:6px;">
-        <label class="ilias-filler-label" style="margin:0;white-space:nowrap;" for="ilias-ki-woerter" data-i18n="label_lm_woerter">Wörter:</label>
+        <label class="ilias-filler-label" style="margin:0;white-space:nowrap;" for="ilias-ki-woerter">Wörter:</label>
         <input type="number" id="ilias-ki-woerter" value="300" min="100" max="1000" step="50"
           style="width:70px;padding:5px 8px;border:1px solid #555;border-radius:4px;background:#2e2e2e;color:#fff;font-size:12px;">
-        <span style="font-size:11px;color:#777;" data-i18n="label_woerter_hint">ca. Umfang des generierten Textes</span>
+        <span style="font-size:11px;color:#777;">ca. Umfang des generierten Textes</span>
       </div>
       `}
 
       <label id="ilias-ki-kontext-row" style="display:none;align-items:center;gap:8px;margin:8px 0;cursor:pointer;font-size:11px;color:#aad;">
         <input type="checkbox" id="ilias-ki-kontext" style="width:13px;height:13px;cursor:pointer;">
-        <span id="ilias-ki-kontext-label" data-i18n="label_kontext">📚 Kurskontext nutzen</span>
+        <span id="ilias-ki-kontext-label">📚 Kurskontext nutzen</span>
       </label>
       <label id="ilias-ki-udl-row" style="display:none;align-items:center;gap:8px;margin:4px 0 8px 0;cursor:pointer;font-size:11px;color:#ada;">
         <input type="checkbox" id="ilias-ki-udl" style="width:13px;height:13px;cursor:pointer;">
-        <span title="Repräsentation · Handlung &amp; Ausdruck · Engagement" data-i18n="label_udl">♿ UDL-Prinzipien anwenden</span>
+        <span title="Repräsentation · Handlung &amp; Ausdruck · Engagement">♿ UDL-Prinzipien anwenden</span>
       </label>
-      <button id="ilias-btn-generate" class="ilias-filler-btn ilias-filler-btn-primary" data-i18n="btn_generate">✨ Generieren</button>
+      <button id="ilias-btn-generate" class="ilias-filler-btn ilias-filler-btn-primary">✨ Generieren</button>
     </div>
 
     <!-- Manuell Tab -->
     <div class="ilias-filler-tab-panel" id="ilias-tab-manuell">
-      <div class="ilias-filler-hint" data-i18n-html="hint_manuell_html">
+      <div class="ilias-filler-hint">
         💡 <strong>ILIAS 9:</strong> Textblock anklicken, dann einfügen. Klappt nicht? Plugin kopiert automatisch in Zwischenablage → Strg+V im Block.
       </div>
-      <label class="ilias-filler-label" for="ilias-manual-content" data-i18n="label_manuell_content">Inhalt (Text oder HTML):</label>
+      <label class="ilias-filler-label" for="ilias-manual-content">Inhalt (Text oder HTML):</label>
       <textarea id="ilias-manual-content" class="ilias-filler-textarea"
-        placeholder="Text oder HTML hier eingeben...&#10;&#10;Beispiel:&#10;&lt;h2&gt;Einleitung&lt;/h2&gt;&#10;&lt;p&gt;In dieser Einheit...&lt;/p&gt;"
-        data-i18n-placeholder="placeholder_manuell"></textarea>
-      <button id="ilias-btn-insert-manual" class="ilias-filler-btn ilias-filler-btn-secondary" data-i18n="btn_insert">Einfügen</button>
+        placeholder="Text oder HTML hier eingeben...&#10;&#10;Beispiel:&#10;&lt;h2&gt;Einleitung&lt;/h2&gt;&#10;&lt;p&gt;In dieser Einheit...&lt;/p&gt;"></textarea>
+      <button id="ilias-btn-insert-manual" class="ilias-filler-btn ilias-filler-btn-secondary">Einfügen</button>
     </div>
 
     <!-- Fragenpool Tab -->
     <div class="ilias-filler-tab-panel" id="ilias-tab-pool">
-      <div class="ilias-filler-hint" data-i18n-html="hint_pool_html">
+      <div class="ilias-filler-hint">
         📝 Erstelle mehrere Fragen auf einmal und lade sie als QTI-ZIP für den ILIAS-Import herunter.
       </div>
 
+      <!-- Modus-Auswahl -->
       <div style="margin-bottom:10px;">
-        <label class="ilias-filler-label" style="margin-bottom:4px;" data-i18n="label_modus">Modus:</label>
+        <label class="ilias-filler-label" style="margin-bottom:4px;">Modus:</label>
         <div style="display:flex;gap:6px;">
           <label style="flex:1;display:flex;align-items:center;gap:5px;font-size:11px;cursor:pointer;padding:6px 8px;border:1px solid #555;border-radius:4px;background:#2a2a2a;">
             <input type="radio" name="pool-modus" value="ki" checked style="cursor:pointer;">
-            <span data-i18n="pool_modus_ki">✨ KI generiert</span>
+            ✨ KI generiert
           </label>
           <label style="flex:1;display:flex;align-items:center;gap:5px;font-size:11px;cursor:pointer;padding:6px 8px;border:1px solid #555;border-radius:4px;background:#2a2a2a;">
             <input type="radio" name="pool-modus" value="datei" style="cursor:pointer;">
-            <span data-i18n="pool_modus_datei">📄 Aus Word/Text (1:1)</span>
+            📄 Aus Word/Text (1:1)
           </label>
         </div>
       </div>
 
+      <!-- KI-Modus -->
       <div id="pool-ki-bereich">
-        <label class="ilias-filler-label" for="pool-thema" data-i18n="label_pool_thema">Thema / Prompt:</label>
+        <label class="ilias-filler-label" for="pool-thema">Thema / Prompt:</label>
         <textarea id="pool-thema" class="ilias-filler-textarea" style="min-height:60px;"
-          placeholder="z.B. Grundlagen der Neurobiologie — Aktionspotential und Synapsenübertragung. Schwierigkeitsgrad: mittel. Zielgruppe: Bachelorstudierende."
-          data-i18n-placeholder="placeholder_pool_thema"></textarea>
+          placeholder="z.B. Grundlagen der Neurobiologie — Aktionspotential und Synapsenübertragung. Schwierigkeitsgrad: mittel. Zielgruppe: Bachelorstudierende."></textarea>
 
         <div style="display:flex;gap:6px;margin-top:6px;align-items:flex-end;">
           <div style="flex:1;">
-            <label class="ilias-filler-label" for="pool-anzahl"><span data-i18n="label_pool_anzahl">Anzahl</span> <span style="color:#777;font-weight:400;" data-i18n="pool_anzahl_max">(max. 10)</span></label>
+            <label class="ilias-filler-label" for="pool-anzahl">Anzahl <span style="color:#777;font-weight:400;">(max. 10)</span></label>
             <input type="number" id="pool-anzahl" value="5" min="1" max="10"
               style="width:100%;padding:6px 8px;border:1px solid #555;border-radius:4px;background:#2e2e2e;color:#fff;font-size:12px;box-sizing:border-box;">
           </div>
         </div>
-        <span style="font-size:10px;color:#666;display:block;margin-top:2px;" data-i18n="pool_empfehlung">💡 Empfehlung: max. 10 Fragen pro Anfrage für beste Qualität.</span>
+        <span style="font-size:10px;color:#666;display:block;margin-top:2px;">💡 Empfehlung: max. 10 Fragen pro Anfrage für beste Qualität.</span>
 
-        <label class="ilias-filler-label" style="margin-top:8px;" data-i18n="label_pool_fragetypen">Fragetypen:</label>
+        <label class="ilias-filler-label" style="margin-top:8px;">Fragetypen:</label>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <label style="display:flex;align-items:center;gap:4px;font-size:11px;cursor:pointer;">
             <input type="checkbox" id="pool-typ-sc" checked style="cursor:pointer;"> Single Choice
@@ -2466,47 +2092,49 @@ ${feedbacks}
             <input type="checkbox" id="pool-typ-mc" style="cursor:pointer;"> Multiple Choice
           </label>
           <label style="display:flex;align-items:center;gap:4px;font-size:11px;cursor:pointer;">
-            <input type="checkbox" id="pool-typ-luecke" style="cursor:pointer;"> <span data-i18n="pool_luecke">Lückentext</span>
+            <input type="checkbox" id="pool-typ-luecke" style="cursor:pointer;"> Lückentext
           </label>
           <label style="display:flex;align-items:center;gap:4px;font-size:11px;cursor:pointer;">
-            <input type="checkbox" id="pool-typ-freitext" style="cursor:pointer;"> <span data-i18n="pool_freitext">Freitext</span>
+            <input type="checkbox" id="pool-typ-freitext" style="cursor:pointer;"> Freitext
           </label>
           <label style="display:flex;align-items:center;gap:4px;font-size:11px;cursor:pointer;">
-            <input type="checkbox" id="pool-typ-zuordnung" style="cursor:pointer;"> <span data-i18n="pool_zuordnung">Zuordnung</span>
+            <input type="checkbox" id="pool-typ-zuordnung" style="cursor:pointer;"> Zuordnung
           </label>
         </div>
 
         <label id="pool-kontext-row" style="display:none;align-items:center;gap:8px;margin-top:8px;cursor:pointer;font-size:11px;color:#aad;">
           <input type="checkbox" id="pool-kontext" style="width:13px;height:13px;cursor:pointer;">
-          <span id="pool-kontext-label" data-i18n="label_kontext">📚 Kurskontext nutzen</span>
+          <span id="pool-kontext-label">📚 Kurskontext nutzen</span>
         </label>
       </div>
 
+      <!-- Datei-Modus -->
       <div id="pool-datei-bereich" style="display:none;">
-        <div class="ilias-filler-hint" style="margin-bottom:8px;" data-i18n-html="hint_pool_datei_html">
+        <div class="ilias-filler-hint" style="margin-bottom:8px;">
           📄 Lade eine Word- oder Textdatei mit bereits formulierten Fragen hoch. Das Plugin überträgt sie ins GIFT-Format und erstellt die QTI-Datei.
         </div>
-        <label class="ilias-filler-label" for="pool-datei-input" data-i18n="label_pool_datei">Datei (.docx, .txt oder .pdf):</label>
+        <label class="ilias-filler-label" for="pool-datei-input">Datei (.docx, .txt oder .pdf):</label>
         <input type="file" id="pool-datei-input" accept=".docx,.txt,.md,.pdf"
           style="width:100%;font-size:11px;color:#ccc;margin-bottom:6px;">
-        <div style="margin-top:6px;font-size:10px;color:#6ee7a0;background:#1a2a1a;border-left:2px solid #6ee7a0;padding:5px 8px;border-radius:3px;margin-bottom:8px;" data-i18n-html="pool_datei_nolimit_html">
+        <div style="margin-top:6px;font-size:10px;color:#6ee7a0;background:#1a2a1a;border-left:2px solid #6ee7a0;padding:5px 8px;border-radius:3px;margin-bottom:8px;">
           💡 Kein Fragenlimit — alle Fragen aus der Datei werden übersetzt (auch 90+).
         </div>
         <label class="ilias-filler-label" for="pool-datei-prompt">
-          <span data-i18n="label_pool_datei_prompt">Interpretationshinweise für die KI</span> <span style="font-weight:400;color:#777;" data-i18n="label_optional">(optional)</span>
+          Interpretationshinweise für die KI <span style="font-weight:400;color:#777;">(optional)</span>
         </label>
         <textarea id="pool-datei-prompt" class="ilias-filler-textarea" style="min-height:55px;"
-          placeholder="z.B. &quot;Ergänze bei Wahr/Falsch-Fragen automatisch das Gegenteil.&quot; oder &quot;Behandle die Fragen als Lückentext.&quot; oder &quot;Behandle offene Fragen als Freitextfragen.&quot;"
-          data-i18n-placeholder="placeholder_pool_datei_prompt"></textarea>
+          placeholder="z.B. &quot;Ergänze bei Wahr/Falsch-Fragen automatisch das Gegenteil.&quot; oder &quot;Behandle die Fragen als Lückentext.&quot; oder &quot;Behandle offene Fragen als Freitextfragen.&quot;"></textarea>
       </div>
 
-      <button id="pool-btn-generieren" class="ilias-filler-btn ilias-filler-btn-primary" style="margin-top:10px;" data-i18n="btn_pool_generieren">
+      <!-- Generieren-Button -->
+      <button id="pool-btn-generieren" class="ilias-filler-btn ilias-filler-btn-primary" style="margin-top:10px;">
         ✨ Fragen generieren & QTI erstellen
       </button>
 
+      <!-- Ergebnis -->
       <div id="pool-ergebnis" style="display:none;margin-top:10px;">
         <div id="pool-zusammenfassung" style="font-size:11px;color:#90c890;background:#1a2a1a;border-left:3px solid #6ee7a0;padding:8px 10px;border-radius:4px;margin-bottom:8px;line-height:1.6;"></div>
-        <button id="pool-btn-download" class="ilias-filler-btn ilias-filler-btn-primary" style="width:100%;" data-i18n="btn_pool_download">
+        <button id="pool-btn-download" class="ilias-filler-btn ilias-filler-btn-primary" style="width:100%;">
           ⬇️ QTI-ZIP herunterladen
         </button>
       </div>
@@ -2514,79 +2142,82 @@ ${feedbacks}
 
     <!-- Prüfungs-Setup Tab -->
     <div class="ilias-filler-tab-panel" id="ilias-tab-pruefung">
-      <div class="ilias-filler-hint" data-i18n-html="hint_pruefung_html">
+      <div class="ilias-filler-hint">
         🎓 Setzt automatisch alle Standard-Einstellungen für eine summative E-Klausur.
       </div>
 
-      <label class="ilias-filler-label" data-i18n="label_startzeit">Startzeit (Zugang Anfang):</label>
+      <label class="ilias-filler-label">Startzeit (Zugang Anfang):</label>
       <div style="display:flex;gap:6px;margin-bottom:8px;">
-        <input type="text" id="ilias-pruefung-datum" placeholder="TT.MM.JJJJ" data-i18n-placeholder="placeholder_datum"
+        <input type="text" id="ilias-pruefung-datum" placeholder="TT.MM.JJJJ"
           style="flex:1;padding:7px 8px;border:1px solid #555;border-radius:4px;background:#2e2e2e;color:#fff;font-size:13px;box-sizing:border-box;">
-        <input type="text" id="ilias-pruefung-uhrzeit" placeholder="HH:MM" data-i18n-placeholder="placeholder_uhrzeit"
+        <input type="text" id="ilias-pruefung-uhrzeit" placeholder="HH:MM"
           style="width:80px;padding:7px 8px;border:1px solid #555;border-radius:4px;background:#2e2e2e;color:#fff;font-size:13px;box-sizing:border-box;">
-        <button id="ilias-btn-startzeit" title="Startzeit in ILIAS eintragen" data-i18n="btn_startzeit"
+        <button id="ilias-btn-startzeit" title="Startzeit in ILIAS eintragen"
           style="padding:0 10px;border:1px solid #555;border-radius:4px;background:#4a4a4a;color:#fff;font-size:13px;cursor:pointer;white-space:nowrap;">⏱ Setzen</button>
       </div>
-      <div style="font-size:10px;color:#aaa;margin-bottom:10px;line-height:1.5;" data-i18n="pruefung_startzeit_hint">
+      <div style="font-size:10px;color:#aaa;margin-bottom:10px;line-height:1.5;">
         Frühestens 30 Min. nach Schlüsselübergabe. Endzeit bitte manuell eintragen (NTA beachten).
       </div>
 
-      <label class="ilias-filler-label" for="ilias-pruefung-minuten" data-i18n="label_bearbeitungszeit">Bearbeitungszeit (Minuten):</label>
+      <label class="ilias-filler-label" for="ilias-pruefung-minuten">Bearbeitungszeit (Minuten):</label>
       <input type="number" id="ilias-pruefung-minuten" value="60" min="5" max="360"
         style="width:100%;padding:7px 8px;border:1px solid #555;border-radius:4px;background:#2e2e2e;color:#fff;font-size:13px;box-sizing:border-box;margin-bottom:8px;">
-      <button id="ilias-btn-pruefungssetup" class="ilias-filler-btn ilias-filler-btn-primary" data-i18n="btn_pruefungssetup">🎓 Prüfungseinstellungen setzen</button>
-      <button id="ilias-btn-einleitungstext" class="ilias-filler-btn ilias-filler-btn-secondary" style="margin-top:6px;" data-i18n="btn_einleitungstext">📝 Einleitungstext einfügen</button>
-      <div style="font-size:10px;color:#aaa;margin-top:8px;line-height:1.5;" data-i18n="pruefung_pflicht">
+      <button id="ilias-btn-pruefungssetup" class="ilias-filler-btn ilias-filler-btn-primary">🎓 Prüfungseinstellungen setzen</button>
+      <button id="ilias-btn-einleitungstext" class="ilias-filler-btn ilias-filler-btn-secondary" style="margin-top:6px;">📝 Einleitungstext einfügen</button>
+      <div style="font-size:10px;color:#aaa;margin-top:8px;line-height:1.5;">
         ⚠️ Pflicht danach: Startzeit + Testpasswort prüfen → Speichern.
       </div>
+      <!-- Ergebnis-Bereich: erscheint nach Ausführung -->
       <div id="ilias-pruefung-result" style="display:none;margin-top:8px;">
         <div id="ilias-pruefung-result-text" style="font-size:11px;color:#ccc;background:#2a2a2a;border:1px solid #555;border-radius:4px;padding:8px;max-height:300px;overflow-y:auto;white-space:pre-wrap;line-height:1.5;"></div>
-        <button id="ilias-btn-zurueck" class="ilias-filler-btn ilias-filler-btn-secondary" style="margin-top:6px;" data-i18n="btn_zurueck">↩ Ergebnis schließen</button>
+        <button id="ilias-btn-zurueck" class="ilias-filler-btn ilias-filler-btn-secondary" style="margin-top:6px;">↩ Ergebnis schließen</button>
       </div>
     </div>
 
     <!-- Audit Tab -->
     <div class="ilias-filler-tab-panel" id="ilias-tab-audit">
-      <div class="ilias-filler-hint" data-i18n-html="hint_audit_html">
+      <div class="ilias-filler-hint">
         📋 Liest den aktuellen Einstellungsstand aus ILIAS aus und erstellt die QS-Dokumentation.
       </div>
       <div style="display:flex;gap:6px;">
-        <button id="ilias-btn-audit" class="ilias-filler-btn ilias-filler-btn-primary" style="flex:1;" data-i18n="btn_audit">📋 Auslesen</button>
-        <button id="ilias-btn-copy-tabelle" class="ilias-filler-btn ilias-filler-btn-secondary" style="flex:1;display:none;" data-i18n="btn_copy_tabelle">📄 Kopieren</button>
+        <button id="ilias-btn-audit" class="ilias-filler-btn ilias-filler-btn-primary" style="flex:1;">📋 Auslesen</button>
+        <button id="ilias-btn-copy-tabelle" class="ilias-filler-btn ilias-filler-btn-secondary" style="flex:1;display:none;">📄 Kopieren</button>
       </div>
 
+      <!-- Einstellungstabelle: erscheint nach Auslesen -->
       <div id="ilias-audit-result" style="display:none;margin-top:10px;">
         <table id="ilias-audit-table" style="width:100%;border-collapse:collapse;font-size:11px;color:#ccc;">
           <thead>
             <tr style="color:#aaa;text-transform:uppercase;font-size:10px;letter-spacing:0.04em;border-bottom:1px solid #555;">
-              <th style="text-align:left;padding:4px 6px;width:45%;" data-i18n="audit_th_einstellung">Einstellung</th>
-              <th style="text-align:left;padding:4px 6px;width:35%;" data-i18n="audit_th_wert">Wert</th>
-              <th style="text-align:center;padding:4px 6px;width:20%;" data-i18n="audit_th_status">Status</th>
+              <th style="text-align:left;padding:4px 6px;width:45%;">Einstellung</th>
+              <th style="text-align:left;padding:4px 6px;width:35%;">Wert</th>
+              <th style="text-align:center;padding:4px 6px;width:20%;">Status</th>
             </tr>
           </thead>
           <tbody id="ilias-audit-tbody"></tbody>
         </table>
 
+        <!-- Offene Punkte: nur wenn vorhanden -->
         <div id="ilias-audit-offen" style="display:none;margin-top:10px;">
-          <div style="font-size:10px;color:#aaa;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px;" data-i18n="audit_offen_label">⚠️ Offene Punkte</div>
+          <div style="font-size:10px;color:#aaa;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px;">⚠️ Offene Punkte</div>
           <div id="ilias-audit-offen-text" style="font-size:11px;color:#e08080;background:#2a2020;border:1px solid #664444;border-radius:4px;padding:8px;white-space:pre-wrap;line-height:1.6;"></div>
         </div>
 
+        <!-- KI-Dialog: nur für Kurs und Buchungspool -->
         ${['kurs', 'buchungspool'].includes(objectType) ? `
         <div id="ilias-audit-dialog" style="margin-top:12px;border-top:1px solid #444;padding-top:10px;">
-          <div style="font-size:10px;color:#aaa;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px;" data-i18n="audit_dialog_label">💬 Einstellungen per KI ändern</div>
-          <textarea id="ilias-dialog-prompt" style="width:100%;min-height:60px;padding:8px;border:1px solid #555;border-radius:4px;background:#2e2e2e;color:#fff;font-size:12px;font-family:inherit;resize:vertical;box-sizing:border-box;"
-            placeholder="z.B. &quot;Setze den Kurs online und begrenzte Mitgliederzahl auf 25&quot;"
-            data-i18n-placeholder="placeholder_dialog"></textarea>
-          <button id="ilias-btn-dialog" class="ilias-filler-btn ilias-filler-btn-primary" style="margin-top:6px;" data-i18n="btn_dialog">💬 Ausführen</button>
+          <div style="font-size:10px;color:#aaa;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px;">💬 Einstellungen per KI ändern</div>
+          <textarea id="ilias-dialog-prompt" style="width:100%;min-height:60px;padding:8px;border:1px solid #555;border-radius:4px;background:#2e2e2e;color:#fff;font-size:12px;font-family:inherit;resize:vertical;box-sizing:border-box;" placeholder="z.B. &quot;Setze den Kurs online und begrenzte Mitgliederzahl auf 25&quot;"></textarea>
+          <button id="ilias-btn-dialog" class="ilias-filler-btn ilias-filler-btn-primary" style="margin-top:6px;">💬 Ausführen</button>
           <div id="ilias-dialog-result" style="display:none;margin-top:8px;font-size:11px;color:#ccc;background:#2a2a2a;border:1px solid #555;border-radius:4px;padding:8px;white-space:pre-wrap;line-height:1.6;"></div>
         </div>` : ''}
 
-        <button id="ilias-btn-show-email" class="ilias-filler-btn ilias-filler-btn-secondary" style="margin-top:10px;${objectType === 'pruefungssetup' ? '' : 'display:none;'}" data-i18n="btn_show_email">✉️ E-Mail-Abschnitt anzeigen</button>
+        <!-- E-Mail: erst nach Klick sichtbar -->
+        <button id="ilias-btn-show-email" class="ilias-filler-btn ilias-filler-btn-secondary" style="margin-top:10px;${objectType === 'pruefungssetup' ? '' : 'display:none;'}">✉️ E-Mail-Abschnitt anzeigen</button>
         <div id="ilias-audit-email-wrap" style="display:none;margin-top:8px;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-            <div style="font-size:10px;color:#aaa;text-transform:uppercase;letter-spacing:0.04em;" data-i18n="audit_email_label">E-Mail-Abschnitt (Manageapp)</div>
-            <button id="ilias-btn-copy-email" style="background:none;border:none;color:#aaa;font-size:11px;cursor:pointer;padding:0;" data-i18n="btn_copy_email">📋 kopieren</button>
+            <div style="font-size:10px;color:#aaa;text-transform:uppercase;letter-spacing:0.04em;">E-Mail-Abschnitt (Manageapp)</div>
+            <button id="ilias-btn-copy-email" style="background:none;border:none;color:#aaa;font-size:11px;cursor:pointer;padding:0;">📋 kopieren</button>
           </div>
           <div id="ilias-audit-email" style="font-size:11px;color:#ccc;background:#2a2a2a;border:1px solid #555;border-radius:4px;padding:8px;max-height:220px;overflow-y:auto;white-space:pre-wrap;line-height:1.6;font-family:monospace;"></div>
         </div>
@@ -2595,11 +2226,13 @@ ${feedbacks}
 
     <!-- Datei Tab -->
     <div class="ilias-filler-tab-panel" id="ilias-tab-datei">
-      <div class="ilias-filler-hint" data-i18n-html="hint_datei_html">
+      <div class="ilias-filler-hint">
         📄 Dateien (.txt, .md, .html, .docx, .pdf) in den aktiven ILIAS-Editor einfügen.
       </div>
+      <!-- File input versteckt, wird per JS getriggert -->
       <input type="file" id="ilias-file-upload" accept=".txt,.md,.html,.htm,.docx,.pdf"
         style="position:absolute;left:-9999px;opacity:0;width:1px;height:1px;">
+      <!-- Sichtbarer Upload-Button -->
       <div id="ilias-file-drop-zone" style="
         border: 2px dashed #555;
         border-radius: 6px;
@@ -2612,12 +2245,12 @@ ${feedbacks}
         transition: border-color 0.2s, color 0.2s;
       ">
         <div style="font-size:24px;margin-bottom:6px;">📂</div>
-        <div data-i18n="datei_click">Klicken zum Auswählen</div>
+        <div>Klicken zum Auswählen</div>
         <div style="font-size:10px;margin-top:4px;color:#666;">.txt · .md · .html · .docx</div>
       </div>
       <div id="ilias-file-name" style="font-size:11px;color:#aaa;margin-bottom:8px;text-align:center;min-height:16px;"></div>
       <button id="ilias-btn-insert-file" class="ilias-filler-btn ilias-filler-btn-secondary" disabled
-        style="opacity:0.5;" data-i18n="btn_insert_file">📄 Datei einfügen</button>
+        style="opacity:0.5;">📄 Datei einfügen</button>
     </div>
 
   </div>
