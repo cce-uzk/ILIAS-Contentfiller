@@ -1418,11 +1418,11 @@ ${items.map(i => i.xml).join('\n')}
       return buildFreitextItem(frageText, titel, idx);
     }
 
-    // Lückentext erkennen: {} kommt mitten im Satz vor (nicht am Ende als Antwortblock)
-    // Lückentext hat KEINEN separaten Fragetext vor der ersten {
-    // Erkennungsmerkmal: Text enthält {=...} oder {=... ~...} OHNE dass davor ein vollständiger Fragetext steht
-    const lueckenMuster = /\{[=~][^}]+\}/;
-    if (lueckenMuster.test(ohneKommentar)) {
+    // Lückentext erkennen: {=...} kommt mitten im Satz vor (nicht als alleiniger Antwortblock am Ende)
+    // Erkennungsmerkmal: frageText ist leer ODER ohneKommentar enthält mehrere {=...}-Blöcke
+    const lueckenMuster = /\{[=~][^}]+\}/g;
+    const lueckenTreffer = ohneKommentar.match(lueckenMuster) || [];
+    if (lueckenTreffer.length > 1 || (lueckenTreffer.length === 1 && frageText === '')) {
       return parseLueckeQTI(ohneKommentar, titel, idx);
     }
 
