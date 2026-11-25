@@ -1247,6 +1247,7 @@ ${dateiPromptHinweis ? 'ZUSÄTZLICHE HINWEISE:\n' + dateiPromptHinweis + '\n\n' 
         });
         if (!response.success) throw new Error(response.error);
         giftText = response.data;
+        console.log('[CF GIFT-OUTPUT]', giftText);
       }
 
       // GIFT → QTI konvertieren
