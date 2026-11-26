@@ -1143,6 +1143,7 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
 
     try {
       let giftText = '';
+      let erwarteteFragen = null; // Anzahl erkannter Fragen in der Datei (nur Datei-Modus)
       const settings = await ILIASFillerStorage.getMultiple(['apiKey', 'language', 'provider', 'customModel']);
 
       if (modus === 'ki') {
@@ -1219,7 +1220,7 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
           rohText = await file.text();
         }
         const dateiPromptHinweis = document.getElementById('pool-datei-prompt')?.value.trim() || '';
-        const prompt = `Übersetze die folgenden Fragen VOLLSTÄNDIG und VERLUSTFREI ins Moodle GIFT-Format.
+        const baueDateiPrompt = (fragenText) => `Übersetze die folgenden Fragen VOLLSTÄNDIG und VERLUSTFREI ins Moodle GIFT-Format.
 
 PFLICHT: Jede einzelne Frage im Dokument muss im Output erscheinen. Zähle die Fragen im Input und stelle sicher, dass die gleiche Anzahl im Output vorhanden ist. Überspringe keine Frage, auch wenn die Formatierung ungewöhnlich ist.
 
@@ -1231,22 +1232,47 @@ FORMAT-ERKENNUNG (prüfe in dieser Reihenfolge):
 3. Unter den Antwortoptionen steht "Richtige Antwort: X", "Antwort: X" oder "Lösung: X" → markiere die genannte Option mit =, alle anderen mit ~
 
 GIFT-AUSGABE-REGELN:
-- Jede Frage beginnt mit einer neuen Zeile ::Titel:: (Titel = erste 5 Wörter der Frage)
+- Jede Frage beginnt mit einer neuen Zeile ::Titel:: — der Titel ist KURZ UND PRÄGNANT: 2 bis 4 Wörter als Stichwort zum Thema der Frage (z. B. ::Gewaltenteilung::), NICHT der Anfang des Fragetexts, kein ganzer Satz, kein Doppelpunkt im Titel. Steht im Dokument bereits ein Fragentitel, diesen übernehmen.
+- STRIKT: Der Titel darf die richtige Antwort weder verraten noch andeuten — nur den Gegenstand neutral benennen, keine Aussage darüber treffen. Keine Wörter wie richtig, falsch, wahr, korrekt, nicht, kein, immer, nie, ≠ und keine Lösungsbegriffe im Titel. Beispiel für die Aussage „Das Odds Ratio ist ein Maß für die Prävalenz“ (falsch): ✗ ::Odds Ratio kein Prävalenzmaß:: ✓ ::Odds Ratio::
 - Dann die Frage in geschweifte Klammern: { }
 - Richtige Antwort: =Antworttext
 - Falsche Antworten: ~Antworttext
 - Zwischen Fragen: eine Leerzeile
 - Keine Erklärungen, kein Kommentar, nur GIFT-Syntax
 
-${dateiPromptHinweis ? 'ZUSÄTZLICHE HINWEISE:\n' + dateiPromptHinweis + '\n\n' : ''}Fragen:\n${rohText}`;
-        const response = await sendToBackground({
-          type: 'CLAUDE_API_REQUEST',
-          payload: { prompt, objectType: 'fragenpool', apiKey: settings.apiKey,
-            language: settings.language || 'de', provider: settings.provider || 'kiconnect',
-            customModel: settings.customModel || '', useKontext: false }
-        });
-        if (!response.success) throw new Error(response.error);
-        giftText = response.data;
+${dateiPromptHinweis ? 'ZUSÄTZLICHE HINWEISE:\n' + dateiPromptHinweis + '\n\n' : ''}Fragen:\n${fragenText}`;
+
+        // Nummerierte Fragen erkennen und bei Bedarf in Portionen aufteilen
+        const fragenListe = teileFragenNachNummer(rohText);
+        if (fragenListe) erwarteteFragen = fragenListe.length;
+        const portionen = [];
+        if (fragenListe && fragenListe.length > POOL_PORTION) {
+          for (let i = 0; i < fragenListe.length; i += POOL_PORTION) {
+            portionen.push(fragenListe.slice(i, i + POOL_PORTION).join('\n'));
+          }
+        } else {
+          portionen.push(rohText);
+        }
+
+        const giftTeile = [];
+        for (let i = 0; i < portionen.length; i++) {
+          const teilInfo = portionen.length > 1 ? `Teil ${i + 1} von ${portionen.length}` : '';
+          if (teilInfo) {
+            ILIASFillerPanel.setStatus(`⏳ ${erwarteteFragen} Fragen erkannt — übersetze ${teilInfo}…`);
+            btn.textContent = `⏳ ${teilInfo}…`;
+          }
+          const response = await sendToBackground({
+            type: 'CLAUDE_API_REQUEST',
+            payload: { prompt: baueDateiPrompt(portionen[i]), objectType: 'fragenpool', apiKey: settings.apiKey,
+              language: settings.language || 'de', provider: settings.provider || 'kiconnect',
+              customModel: settings.customModel || '', useKontext: false }
+          });
+          if (!response.success) {
+            throw new Error(teilInfo ? `${teilInfo}: ${response.error}` : response.error);
+          }
+          giftTeile.push(response.data.trim());
+        }
+        giftText = giftTeile.join('\n\n');
         console.log('[CF GIFT-OUTPUT]', giftText);
       }
 
@@ -1283,14 +1309,23 @@ ${dateiPromptHinweis ? 'ZUSÄTZLICHE HINWEISE:\n' + dateiPromptHinweis + '\n\n' 
       window._poolZipBlob = zipBlob;
       window._poolZipName = zipName;
 
+      // Vollständigkeit prüfen (Datei-Modus mit erkannter Nummerierung)
+      const abweichung = erwarteteFragen !== null && anzahlFragen !== erwarteteFragen;
+      const abweichungText = abweichung
+        ? `⚠️ In der Datei wurden ${erwarteteFragen} Fragen erkannt, übersetzt wurden ${anzahlFragen}. Bitte vor dem Import prüfen.`
+        : '';
+
       // Zusammenfassung anzeigen
       zusammenfassung.innerHTML =
+        (abweichung ? `<span style="color:#e0c060;">${abweichungText}</span><br>` : '') +
         `✅ <strong>${anzahlFragen} Fragen</strong> generiert<br>` +
         `📊 ${typenStat}<br>` +
         `📦 QTI-ZIP bereit zum Download<br>` +
         `<span style="font-size:10px;color:#777;">→ In ILIAS: Fragenpool → Importieren → ZIP auswählen</span>`;
       ergebnisDiv.style.display = 'block';
-      ILIASFillerPanel.setStatus(`✅ ${anzahlFragen} Fragen erstellt — QTI-ZIP bereit!`);
+      ILIASFillerPanel.setStatus(abweichung
+        ? abweichungText
+        : `✅ ${anzahlFragen} Fragen erstellt — QTI-ZIP bereit!`);
 
     } catch(err) {
       ILIASFillerPanel.setStatus('❌ Fehler: ' + err.message);
@@ -1403,11 +1438,11 @@ ${items.map(i => i.xml).join('\n')}
 
     // Titel extrahieren (::Titel::)
     let titel = 'Frage ' + (idx + 1);
-    const titelMatch = block.match(/^::([^:]+)::/);
+    const titelMatch = block.match(/^::(.+?)::/);
     if (titelMatch) titel = titelMatch[1].trim();
 
     // Fragetext und Antwortblock trennen
-    const ohneKommentar = block.replace(/^::[^:]+::/, '').trim();
+    const ohneKommentar = block.replace(/^::.+?::/, '').trim();
     const gWhere = ohneKommentar.indexOf('{');
     if (gWhere === -1) return null;
 
@@ -1843,6 +1878,58 @@ ${feedbacks}
   }
 
   // PDF-Text extrahieren mit pdf.js (lokal gebündelt)
+  // Datei-Übersetzung im Fragenpool: max. Fragen pro KI-Anfrage
+  const POOL_PORTION = 30;
+
+  // Setzt die Textstücke einer PDF-Seite anhand ihrer Position wieder zu Zeilen zusammen
+  // (statt alles zu einer einzigen Zeile zu verkleben). Nötig, um Fragennummern am
+  // Zeilenanfang zu erkennen; rechts stehende Lösungen landen am Ende der Zeile.
+  function pdfItemsZuZeilen(items) {
+    const zeilen = [];
+    items.forEach(item => {
+      if (!item.str || !item.str.trim() || !item.transform) return;
+      const x = item.transform[4];
+      const y = item.transform[5];
+      let zeile = zeilen.find(z => Math.abs(z.y - y) <= 3);
+      if (!zeile) { zeile = { y, teile: [] }; zeilen.push(zeile); }
+      zeile.teile.push({ x, breite: item.width || 0, str: item.str });
+    });
+    zeilen.sort((a, b) => b.y - a.y); // PDF-Koordinaten: oben = großes y
+    return zeilen.map(z => {
+      z.teile.sort((a, b) => a.x - b.x);
+      let text = '';
+      let ende = null;
+      z.teile.forEach(t => {
+        if (ende !== null && t.x - ende > 1) text += ' ';
+        text += t.str;
+        ende = t.x + t.breite;
+      });
+      return text.replace(/\s+/g, ' ').trim();
+    }).filter(Boolean).join('\n');
+  }
+
+  // Erkennt fortlaufend nummerierte Fragen (1, 2, 3 … am Zeilenanfang, auch „1.“, „1)“,
+  // „Frage 1“) und gibt sie als Liste zurück. Text vor Frage 1 (Deckblatt) wird verworfen.
+  // Nur die jeweils nächste Nummer zählt, damit Zahlen im Fließtext (z. B. „100 Gesunden“
+  // nach einem Zeilenumbruch) keine neue Frage auslösen. Gibt null zurück, wenn keine
+  // Nummerierung erkannt wird.
+  function teileFragenNachNummer(text) {
+    const nummerRe = /^\s*(?:(?:Frage|Aufgabe|Nr\.?)[ \t]*)?(\d{1,3})(?:[.):](?!\d)[ \t]*|[ \t]+)(?=\S)/i;
+    const fragen = [];
+    let aktuell = null;
+    text.split(/\r?\n/).forEach(zeile => {
+      const m = zeile.match(nummerRe);
+      if (m && parseInt(m[1], 10) === fragen.length + (aktuell ? 1 : 0) + 1) {
+        if (aktuell) fragen.push(aktuell);
+        aktuell = zeile.trim();
+      } else if (aktuell && zeile.trim()) {
+        aktuell += '\n' + zeile.trim();
+      }
+    });
+    if (aktuell) fragen.push(aktuell);
+    return fragen.length >= 2 ? fragen : null;
+  }
+
   async function extrahierePdfText(file) {
     try {
       const workerUrl = chrome.runtime.getURL('libs/pdf.worker.min.mjs');
@@ -1856,8 +1943,7 @@ ${feedbacks}
       for (let i = 1; i <= pdf.numPages; i++) {
         const page = await pdf.getPage(i);
         const content = await page.getTextContent();
-        const seitenText = content.items.map(item => item.str).join(' ');
-        teile.push(seitenText);
+        teile.push(pdfItemsZuZeilen(content.items));
       }
 
       const text = teile.join('\n').trim();
@@ -2118,7 +2204,7 @@ ${feedbacks}
         <input type="file" id="pool-datei-input" accept=".docx,.txt,.md,.pdf"
           style="width:100%;font-size:11px;color:#ccc;margin-bottom:6px;">
         <div style="margin-top:6px;font-size:10px;color:#6ee7a0;background:#1a2a1a;border-left:2px solid #6ee7a0;padding:5px 8px;border-radius:3px;margin-bottom:8px;">
-          💡 Kein Fragenlimit — alle Fragen aus der Datei werden übersetzt (auch 90+).
+          💡 Nummerierte Fragen (1, 2, 3 …) werden automatisch in Portionen zu je 30 übersetzt und in einer QTI-Datei zusammengeführt. Ohne erkennbare Nummerierung: max. 30 Fragen pro Datei.
         </div>
         <label class="ilias-filler-label" for="pool-datei-prompt">
           Interpretationshinweise für die KI <span style="font-weight:400;color:#777;">(optional)</span>

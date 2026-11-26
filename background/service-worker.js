@@ -160,7 +160,7 @@ async function callOpenAICompatible({ provider, apiKey, model, system, prompt })
     headers,
     body: JSON.stringify({
       model,
-      max_tokens: 1500,
+      max_tokens: 8000,
       messages: [
         { role: 'system', content: system },
         { role: 'user',   content: prompt }
@@ -168,8 +168,35 @@ async function callOpenAICompatible({ provider, apiKey, model, system, prompt })
     })
   });
   await assertOK(res, PROVIDERS[provider].label);
-  const data = await res.json();
-  return data.choices[0].message.content;
+  const label = PROVIDERS[provider].label;
+  const data = await res.json().catch(() => null);
+  if (!data) throw new Error(`${label} Fehler: Antwort ist kein gültiges JSON.`);
+
+  // Manche Anbieter (v. a. OpenRouter) melden Fehler mit HTTP 200 im Body
+  if (data.error) {
+    const msg = data.error.message || JSON.stringify(data.error);
+    throw new Error(`${label} Fehler: ${msg}`);
+  }
+
+  const choice = Array.isArray(data.choices) ? data.choices[0] : null;
+  if (!choice) {
+    throw new Error(`${label} Fehler: Leere Antwort ohne Ergebnis (keine "choices"). Bitte Modell/API-Key prüfen oder erneut versuchen.`);
+  }
+
+  const content = choice.message?.content;
+  if (!content || !content.trim()) {
+    const grund = choice.finish_reason ? ` (Grund: ${choice.finish_reason})` : '';
+    throw new Error(`${label} Fehler: Das Modell hat keinen Text geliefert${grund}.`);
+  }
+
+  // Antwort wurde wegen max_tokens abgeschnitten → nicht einfügen, sondern abbrechen
+  if (choice.finish_reason === 'length') {
+    throw new Error(
+      'Der generierte Text war zu lang und wurde abgeschnitten. Es wurde nichts eingefügt. ' +
+      'Bitte die Inhalte bzw. Fragen in einem neuen Anlauf generieren, z. B. mit weniger Fragen oder geringerem Umfang.'
+    );
+  }
+  return content;
 }
 
 async function assertOK(res, providerLabel) {
@@ -275,7 +302,7 @@ Multiple Choice (mehrere richtige Antworten):
 }
 
 Lückentext mit Texteingabe (freie Antwort, mehrere korrekte Antworten NUR bei echten inhaltlichen Synonymen):
-::Fragentitel::Der Begriff {=Habitus =Disposition} bezeichnet bei Bourdieu die inkorporierten Verhaltensweisen.
+::Bourdieus Sozialtheorie::Der Begriff {=Habitus =Disposition} bezeichnet bei Bourdieu die inkorporierten Verhaltensweisen.
 
 WICHTIG: Mehrere korrekte Antworten bei Textlücken NUR wenn echte inhaltliche Synonyme existieren.
 NIEMALS Schreibvarianten oder Tippfehler als alternative Antworten verwenden!
@@ -283,17 +310,17 @@ Falsch: {=Universität =Universitat =Univärsität}
 Richtig: {=Weimarer Republik =Weimarer Verfassungsstaat}
 
 Freitextfrage (offene Antwort, manuelle Bewertung):
-::Fragentitel::Analysieren Sie den Begriff Habitus nach Bourdieu und erläutern Sie seine Bedeutung für die Reproduktion sozialer Ungleichheit. {}
+::Habitus und Ungleichheit::Analysieren Sie den Begriff Habitus nach Bourdieu und erläutern Sie seine Bedeutung für die Reproduktion sozialer Ungleichheit. {}
 
 WICHTIG FÜR FREITEXTFRAGEN:
 - Leere geschweifte Klammern {} am Ende kennzeichnen eine Freitextfrage
 - Kein = und kein ~ in den Klammern
 - Geeignet für Analysefragen, Erörterungen, Transferfragen (hohe Taxonomiestufen)
 - Punktzahl wird manuell von Prüfer*innen vergeben
-::Fragentitel::Die Politikwissenschaft unterscheidet zwischen {=normativer ~empirischer ~historischer ~komparativer} Forschung.
+::Forschungsansätze::Die Politikwissenschaft unterscheidet zwischen {=normativer ~empirischer ~historischer ~komparativer} Forschung.
 
 Lückentext mit mehreren Lücken gemischt:
-::Fragentitel::{=Max Weber =Weber} entwickelte das Konzept der {=Bürokratie ~Demokratie ~Aristokratie ~Technokratie} als ideale Organisationsform.
+::Herrschaftssoziologie::{=Max Weber =Weber} entwickelte das Konzept der {=Bürokratie ~Demokratie ~Aristokratie ~Technokratie} als ideale Organisationsform.
 
 WICHTIG FÜR LÜCKENTEXT:
 - Die Lücke steht MITTEN im Satz — nicht am Ende als Frage!
@@ -308,7 +335,17 @@ QUALITÄTSREGELN:
 - Plausible Distraktoren — keine offensichtlich falschen Antworten
 - Keine Längenhinweise auf die korrekte Antwort
 - Jede Frage durch eine Leerzeile trennen
-- Immer einen sprechenden, inhaltsbezogenen Fragentitel in ::Doppelpunkten:: angeben
+- Immer einen Fragentitel in ::Doppelpunkten:: angeben — KURZ UND PRÄGNANT:
+  - 2 bis 4 Wörter als Stichwort (Nominalphrase), z. B. ::Kaplan-Meier-Kurve:: oder ::Gewaltenteilung::
+  - Benennt das konkrete Thema der Frage — NICHT der Anfang des Fragetexts, kein ganzer Satz, kein Fragezeichen
+  - Keine generischen Titel wie "Fragentitel", "Frage 1", "Single Choice" oder "Wissensfrage"
+  - Kein Doppelpunkt innerhalb des Titels
+  - STRIKT: Der Titel darf die richtige Antwort weder verraten noch andeuten. Nur den Gegenstand neutral benennen, keine Aussage darüber treffen.
+    Keine Wörter wie richtig, falsch, wahr, korrekt, nicht, kein, immer, nie, ≠ und keine Lösungsbegriffe im Titel.
+    Beispiel für die Aussage "Das Odds Ratio ist ein Maß für die Prävalenz" (falsch): ✗ ::Odds Ratio kein Prävalenzmaß:: ✓ ::Odds Ratio::
+    Beispiel für die Lücke "{=Max Weber} entwickelte das Konzept der {=Bürokratie}": ✗ ::Weber und Bürokratie:: ✓ ::Herrschaftssoziologie::
+  - Jeden Titel innerhalb eines Fragensets nur einmal verwenden
+  - Gilt auch für "title" in Zuordnungsfragen (JSON)
 - Alle Fragen und Antworten konsequent auf ${lang} — kein Sprachmix
 - Ausschließlich GIFT ausgeben — kein erklärender Text davor oder danach
 - Wenn Kurskontext vorhanden: ausschließlich daraus inhaltlich schöpfen
