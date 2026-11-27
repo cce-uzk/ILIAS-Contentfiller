@@ -77,14 +77,14 @@ async function handleReviewRequest({ system, prompt, apiKey, provider, customMod
   }
 }
 
-async function handleRequest({ prompt, objectType, apiKey, language, provider, customModel, useKontext, useUDL }) {
+async function handleRequest({ prompt, objectType, apiKey, language, provider, customModel, useKontext, useUDL, ausDatei }) {
   if (!apiKey) throw new Error('Kein API Key konfiguriert. Bitte im Popup eintragen.');
 
   provider = provider || 'kiconnect';
   if (!PROVIDERS[provider]) throw new Error('Unbekannter Anbieter: ' + provider);
 
   const lang = language === 'en' ? 'English' : 'Deutsch';
-  let system = buildSystemPrompt(objectType, lang);
+  let system = buildSystemPrompt(objectType, lang, !!ausDatei);
   const model  = customModel || DEFAULT_MODELS[provider];
 
   // UDL-Erweiterung an Systemprompt anhängen
@@ -160,7 +160,7 @@ async function callOpenAICompatible({ provider, apiKey, model, system, prompt })
     headers,
     body: JSON.stringify({
       model,
-      max_tokens: 1500,
+      max_tokens: 8000,
       messages: [
         { role: 'system', content: system },
         { role: 'user',   content: prompt }
@@ -168,8 +168,35 @@ async function callOpenAICompatible({ provider, apiKey, model, system, prompt })
     })
   });
   await assertOK(res, PROVIDERS[provider].label);
-  const data = await res.json();
-  return data.choices[0].message.content;
+  const label = PROVIDERS[provider].label;
+  const data = await res.json().catch(() => null);
+  if (!data) throw new Error(`${label} Fehler: Antwort ist kein gültiges JSON.`);
+
+  // Manche Anbieter (v. a. OpenRouter) melden Fehler mit HTTP 200 im Body
+  if (data.error) {
+    const msg = data.error.message || JSON.stringify(data.error);
+    throw new Error(`${label} Fehler: ${msg}`);
+  }
+
+  const choice = Array.isArray(data.choices) ? data.choices[0] : null;
+  if (!choice) {
+    throw new Error(`${label} Fehler: Leere Antwort ohne Ergebnis (keine "choices"). Bitte Modell/API-Key prüfen oder erneut versuchen.`);
+  }
+
+  const content = choice.message?.content;
+  if (!content || !content.trim()) {
+    const grund = choice.finish_reason ? ` (Grund: ${choice.finish_reason})` : '';
+    throw new Error(`${label} Fehler: Das Modell hat keinen Text geliefert${grund}.`);
+  }
+
+  // Antwort wurde wegen max_tokens abgeschnitten → nicht einfügen, sondern abbrechen
+  if (choice.finish_reason === 'length') {
+    throw new Error(
+      'Der generierte Text war zu lang und wurde abgeschnitten. Es wurde nichts eingefügt. ' +
+      'Bitte die Inhalte bzw. Fragen in einem neuen Anlauf generieren, z. B. mit weniger Fragen oder geringerem Umfang.'
+    );
+  }
+  return content;
 }
 
 async function assertOK(res, providerLabel) {
@@ -180,7 +207,17 @@ async function assertOK(res, providerLabel) {
   }
 }
 
-function buildSystemPrompt(objectType, lang) {
+// ausDatei = true: Fragen werden aus einem hochgeladenen Dokument übertragen (Fragenpool, Datei-Modus).
+// Dann bleibt die Sprache des Originals erhalten und vorhandene Titel haben Vorrang.
+function buildSystemPrompt(objectType, lang, ausDatei = false) {
+  const poolSprache = ausDatei ? 'in der Sprache des Originaldokuments' : `auf ${lang}`;
+  const poolSprachRegel = ausDatei
+    ? '- SPRACHE: Die Sprache des Originaldokuments exakt beibehalten — NICHT übersetzen. Englische Fragen bleiben englisch, deutsche bleiben deutsch. Kein Sprachmix.'
+    : `- Alle Fragen und Antworten konsequent auf ${lang} — kein Sprachmix`;
+  const poolTitelVorrang = ausDatei
+    ? '  - VORRANG: Enthält das Dokument zu einer Frage bereits einen Titel oder eine Kennung (z. B. eine eigene Zeile wie "ExamA_2A_Textbook_Q1" direkt vor dem Fragetext), diesen WÖRTLICH und unverändert als Titel übernehmen. Die folgenden Titelregeln gelten dann NICHT, sondern nur für Fragen ohne vorhandenen Titel.\n'
+    : '';
+
   const prompts = {
     lernmodul: `Du erstellst Inhalte für ein ILIAS-Lernmodul auf ${lang}.
 Antworte ausschließlich mit validem HTML-Body-Inhalt (h2, h3, p, ul, ol, strong, em).
@@ -254,7 +291,7 @@ Antworte ausschließlich mit validem HTML-Body-Inhalt.
 Strukturiere die Aufgabe mit Lernzielen, Beschreibung und Abgabehinweisen.
 Kein DOCTYPE, kein <html>, kein <head>, kein <body>-Tag.`,
 
-    fragenpool: `Du erstellst Prüfungsfragen im Moodle GIFT-Format auf ${lang}.
+    fragenpool: `Du erstellst Prüfungsfragen im Moodle GIFT-Format ${poolSprache}.
 
 GIFT-FORMAT REGELN — STRIKT EINHALTEN:
 
@@ -275,7 +312,7 @@ Multiple Choice (mehrere richtige Antworten):
 }
 
 Lückentext mit Texteingabe (freie Antwort, mehrere korrekte Antworten NUR bei echten inhaltlichen Synonymen):
-::Fragentitel::Der Begriff {=Habitus =Disposition} bezeichnet bei Bourdieu die inkorporierten Verhaltensweisen.
+::Bourdieus Sozialtheorie::Der Begriff {=Habitus =Disposition} bezeichnet bei Bourdieu die inkorporierten Verhaltensweisen.
 
 WICHTIG: Mehrere korrekte Antworten bei Textlücken NUR wenn echte inhaltliche Synonyme existieren.
 NIEMALS Schreibvarianten oder Tippfehler als alternative Antworten verwenden!
@@ -283,17 +320,17 @@ Falsch: {=Universität =Universitat =Univärsität}
 Richtig: {=Weimarer Republik =Weimarer Verfassungsstaat}
 
 Freitextfrage (offene Antwort, manuelle Bewertung):
-::Fragentitel::Analysieren Sie den Begriff Habitus nach Bourdieu und erläutern Sie seine Bedeutung für die Reproduktion sozialer Ungleichheit. {}
+::Habitus und Ungleichheit::Analysieren Sie den Begriff Habitus nach Bourdieu und erläutern Sie seine Bedeutung für die Reproduktion sozialer Ungleichheit. {}
 
 WICHTIG FÜR FREITEXTFRAGEN:
 - Leere geschweifte Klammern {} am Ende kennzeichnen eine Freitextfrage
 - Kein = und kein ~ in den Klammern
 - Geeignet für Analysefragen, Erörterungen, Transferfragen (hohe Taxonomiestufen)
 - Punktzahl wird manuell von Prüfer*innen vergeben
-::Fragentitel::Die Politikwissenschaft unterscheidet zwischen {=normativer ~empirischer ~historischer ~komparativer} Forschung.
+::Forschungsansätze::Die Politikwissenschaft unterscheidet zwischen {=normativer ~empirischer ~historischer ~komparativer} Forschung.
 
 Lückentext mit mehreren Lücken gemischt:
-::Fragentitel::{=Max Weber =Weber} entwickelte das Konzept der {=Bürokratie ~Demokratie ~Aristokratie ~Technokratie} als ideale Organisationsform.
+::Herrschaftssoziologie::{=Max Weber =Weber} entwickelte das Konzept der {=Bürokratie ~Demokratie ~Aristokratie ~Technokratie} als ideale Organisationsform.
 
 WICHTIG FÜR LÜCKENTEXT:
 - Die Lücke steht MITTEN im Satz — nicht am Ende als Frage!
@@ -308,8 +345,18 @@ QUALITÄTSREGELN:
 - Plausible Distraktoren — keine offensichtlich falschen Antworten
 - Keine Längenhinweise auf die korrekte Antwort
 - Jede Frage durch eine Leerzeile trennen
-- Immer einen sprechenden, inhaltsbezogenen Fragentitel in ::Doppelpunkten:: angeben
-- Alle Fragen und Antworten konsequent auf ${lang} — kein Sprachmix
+- Immer einen Fragentitel in ::Doppelpunkten:: angeben — KURZ UND PRÄGNANT:
+${poolTitelVorrang}  - 2 bis 4 Wörter als Stichwort (Nominalphrase), z. B. ::Kaplan-Meier-Kurve:: oder ::Gewaltenteilung::
+  - Benennt das konkrete Thema der Frage — NICHT der Anfang des Fragetexts, kein ganzer Satz, kein Fragezeichen
+  - Keine generischen Titel wie "Fragentitel", "Frage 1", "Single Choice" oder "Wissensfrage"
+  - Kein Doppelpunkt innerhalb des Titels
+  - STRIKT: Der Titel darf die richtige Antwort weder verraten noch andeuten. Nur den Gegenstand neutral benennen, keine Aussage darüber treffen.
+    Keine Wörter wie richtig, falsch, wahr, korrekt, nicht, kein, immer, nie, ≠ und keine Lösungsbegriffe im Titel.
+    Beispiel für die Aussage "Das Odds Ratio ist ein Maß für die Prävalenz" (falsch): ✗ ::Odds Ratio kein Prävalenzmaß:: ✓ ::Odds Ratio::
+    Beispiel für die Lücke "{=Max Weber} entwickelte das Konzept der {=Bürokratie}": ✗ ::Weber und Bürokratie:: ✓ ::Herrschaftssoziologie::
+  - Jeden Titel innerhalb eines Fragensets nur einmal verwenden
+  - Gilt auch für "title" in Zuordnungsfragen (JSON)
+${poolSprachRegel}
 - Ausschließlich GIFT ausgeben — kein erklärender Text davor oder danach
 - Wenn Kurskontext vorhanden: ausschließlich daraus inhaltlich schöpfen
 - STRIKT: Wenn Lückentext angefordert wird, NUR Lückentext generieren — kein SC als Ersatz!
