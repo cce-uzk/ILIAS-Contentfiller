@@ -77,14 +77,14 @@ async function handleReviewRequest({ system, prompt, apiKey, provider, customMod
   }
 }
 
-async function handleRequest({ prompt, objectType, apiKey, language, provider, customModel, useKontext, useUDL }) {
+async function handleRequest({ prompt, objectType, apiKey, language, provider, customModel, useKontext, useUDL, ausDatei }) {
   if (!apiKey) throw new Error('Kein API Key konfiguriert. Bitte im Popup eintragen.');
 
   provider = provider || 'kiconnect';
   if (!PROVIDERS[provider]) throw new Error('Unbekannter Anbieter: ' + provider);
 
   const lang = language === 'en' ? 'English' : 'Deutsch';
-  let system = buildSystemPrompt(objectType, lang);
+  let system = buildSystemPrompt(objectType, lang, !!ausDatei);
   const model  = customModel || DEFAULT_MODELS[provider];
 
   // UDL-Erweiterung an Systemprompt anhängen
@@ -207,7 +207,17 @@ async function assertOK(res, providerLabel) {
   }
 }
 
-function buildSystemPrompt(objectType, lang) {
+// ausDatei = true: Fragen werden aus einem hochgeladenen Dokument übertragen (Fragenpool, Datei-Modus).
+// Dann bleibt die Sprache des Originals erhalten und vorhandene Titel haben Vorrang.
+function buildSystemPrompt(objectType, lang, ausDatei = false) {
+  const poolSprache = ausDatei ? 'in der Sprache des Originaldokuments' : `auf ${lang}`;
+  const poolSprachRegel = ausDatei
+    ? '- SPRACHE: Die Sprache des Originaldokuments exakt beibehalten — NICHT übersetzen. Englische Fragen bleiben englisch, deutsche bleiben deutsch. Kein Sprachmix.'
+    : `- Alle Fragen und Antworten konsequent auf ${lang} — kein Sprachmix`;
+  const poolTitelVorrang = ausDatei
+    ? '  - VORRANG: Enthält das Dokument zu einer Frage bereits einen Titel oder eine Kennung (z. B. eine eigene Zeile wie "ExamA_2A_Textbook_Q1" direkt vor dem Fragetext), diesen WÖRTLICH und unverändert als Titel übernehmen. Die folgenden Titelregeln gelten dann NICHT, sondern nur für Fragen ohne vorhandenen Titel.\n'
+    : '';
+
   const prompts = {
     lernmodul: `Du erstellst Inhalte für ein ILIAS-Lernmodul auf ${lang}.
 Antworte ausschließlich mit validem HTML-Body-Inhalt (h2, h3, p, ul, ol, strong, em).
@@ -281,7 +291,7 @@ Antworte ausschließlich mit validem HTML-Body-Inhalt.
 Strukturiere die Aufgabe mit Lernzielen, Beschreibung und Abgabehinweisen.
 Kein DOCTYPE, kein <html>, kein <head>, kein <body>-Tag.`,
 
-    fragenpool: `Du erstellst Prüfungsfragen im Moodle GIFT-Format auf ${lang}.
+    fragenpool: `Du erstellst Prüfungsfragen im Moodle GIFT-Format ${poolSprache}.
 
 GIFT-FORMAT REGELN — STRIKT EINHALTEN:
 
@@ -336,7 +346,7 @@ QUALITÄTSREGELN:
 - Keine Längenhinweise auf die korrekte Antwort
 - Jede Frage durch eine Leerzeile trennen
 - Immer einen Fragentitel in ::Doppelpunkten:: angeben — KURZ UND PRÄGNANT:
-  - 2 bis 4 Wörter als Stichwort (Nominalphrase), z. B. ::Kaplan-Meier-Kurve:: oder ::Gewaltenteilung::
+${poolTitelVorrang}  - 2 bis 4 Wörter als Stichwort (Nominalphrase), z. B. ::Kaplan-Meier-Kurve:: oder ::Gewaltenteilung::
   - Benennt das konkrete Thema der Frage — NICHT der Anfang des Fragetexts, kein ganzer Satz, kein Fragezeichen
   - Keine generischen Titel wie "Fragentitel", "Frage 1", "Single Choice" oder "Wissensfrage"
   - Kein Doppelpunkt innerhalb des Titels
@@ -346,7 +356,7 @@ QUALITÄTSREGELN:
     Beispiel für die Lücke "{=Max Weber} entwickelte das Konzept der {=Bürokratie}": ✗ ::Weber und Bürokratie:: ✓ ::Herrschaftssoziologie::
   - Jeden Titel innerhalb eines Fragensets nur einmal verwenden
   - Gilt auch für "title" in Zuordnungsfragen (JSON)
-- Alle Fragen und Antworten konsequent auf ${lang} — kein Sprachmix
+${poolSprachRegel}
 - Ausschließlich GIFT ausgeben — kein erklärender Text davor oder danach
 - Wenn Kurskontext vorhanden: ausschließlich daraus inhaltlich schöpfen
 - STRIKT: Wenn Lückentext angefordert wird, NUR Lückentext generieren — kein SC als Ersatz!

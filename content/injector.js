@@ -1220,7 +1220,7 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
           rohText = await file.text();
         }
         const dateiPromptHinweis = document.getElementById('pool-datei-prompt')?.value.trim() || '';
-        const baueDateiPrompt = (fragenText) => `Übersetze die folgenden Fragen VOLLSTÄNDIG und VERLUSTFREI ins Moodle GIFT-Format.
+        const baueDateiPrompt = (fragenText) => `Übertrage die folgenden Fragen VOLLSTÄNDIG und VERLUSTFREI ins Moodle GIFT-Format (nur Formatumwandlung, keine Sprachübersetzung).
 
 PFLICHT: Jede einzelne Frage im Dokument muss im Output erscheinen. Zähle die Fragen im Input und stelle sicher, dass die gleiche Anzahl im Output vorhanden ist. Überspringe keine Frage, auch wenn die Formatierung ungewöhnlich ist.
 
@@ -1229,10 +1229,14 @@ FRAGETYP: Standardmäßig Single-Choice (SC). Erkenne MC, Lückentext oder Wahr/
 FORMAT-ERKENNUNG (prüfe in dieser Reihenfolge):
 1. Erste Antwortoption ist die richtige → markiere sie mit = (Gleichheitszeichen), alle anderen mit ~
 2. Richtige Antwort ist mit * oder Sternchen markiert → markiere diese mit =, alle anderen mit ~
-3. Unter den Antwortoptionen steht "Richtige Antwort: X", "Antwort: X" oder "Lösung: X" → markiere die genannte Option mit =, alle anderen mit ~
+3. Unter den Antwortoptionen steht "Richtige Antwort: X", "Antwort: X", "Lösung: X", "Answer: X" oder "Correct answer: X" → markiere die genannte Option mit =, alle anderen mit ~ (die Lösungszeile selbst NICHT als Antwortoption übernehmen)
+
+SPRACHE: Fragen, Antworten und Titel in der Originalsprache des Dokuments lassen — NICHT übersetzen. Englische Fragen bleiben englisch.
 
 GIFT-AUSGABE-REGELN:
-- Jede Frage beginnt mit einer neuen Zeile ::Titel:: — der Titel ist KURZ UND PRÄGNANT: 2 bis 4 Wörter als Stichwort zum Thema der Frage (z. B. ::Gewaltenteilung::), NICHT der Anfang des Fragetexts, kein ganzer Satz, kein Doppelpunkt im Titel. Steht im Dokument bereits ein Fragentitel, diesen übernehmen.
+- Jede Frage beginnt mit einer neuen Zeile ::Titel::
+- VORRANG: Steht im Dokument zur Frage bereits ein Titel oder eine Kennung (z. B. eine eigene Zeile wie "ExamA_2A_Textbook_Q1" direkt vor dem Fragetext), diesen WÖRTLICH und unverändert als Titel übernehmen und NICHT in den Fragetext schreiben. Beispiel: Zeile "ExamA_2A_Textbook_Q1" → ::ExamA_2A_Textbook_Q1::
+- Nur wenn kein Titel vorhanden ist: einen KURZEN UND PRÄGNANTEN Titel bilden — 2 bis 4 Wörter als Stichwort zum Thema der Frage (z. B. ::Gewaltenteilung::), NICHT der Anfang des Fragetexts, kein ganzer Satz, kein Doppelpunkt im Titel.
 - STRIKT: Der Titel darf die richtige Antwort weder verraten noch andeuten — nur den Gegenstand neutral benennen, keine Aussage darüber treffen. Keine Wörter wie richtig, falsch, wahr, korrekt, nicht, kein, immer, nie, ≠ und keine Lösungsbegriffe im Titel. Beispiel für die Aussage „Das Odds Ratio ist ein Maß für die Prävalenz“ (falsch): ✗ ::Odds Ratio kein Prävalenzmaß:: ✓ ::Odds Ratio::
 - Dann die Frage in geschweifte Klammern: { }
 - Richtige Antwort: =Antworttext
@@ -1243,7 +1247,7 @@ GIFT-AUSGABE-REGELN:
 ${dateiPromptHinweis ? 'ZUSÄTZLICHE HINWEISE:\n' + dateiPromptHinweis + '\n\n' : ''}Fragen:\n${fragenText}`;
 
         // Nummerierte Fragen erkennen und bei Bedarf in Portionen aufteilen
-        const fragenListe = teileFragenNachNummer(rohText);
+        const fragenListe = teileFragenNachNummer(rohText) || teileFragenNachLoesungszeile(rohText);
         if (fragenListe) erwarteteFragen = fragenListe.length;
         const portionen = [];
         if (fragenListe && fragenListe.length > POOL_PORTION) {
@@ -1265,7 +1269,7 @@ ${dateiPromptHinweis ? 'ZUSÄTZLICHE HINWEISE:\n' + dateiPromptHinweis + '\n\n' 
             type: 'CLAUDE_API_REQUEST',
             payload: { prompt: baueDateiPrompt(portionen[i]), objectType: 'fragenpool', apiKey: settings.apiKey,
               language: settings.language || 'de', provider: settings.provider || 'kiconnect',
-              customModel: settings.customModel || '', useKontext: false }
+              customModel: settings.customModel || '', useKontext: false, ausDatei: true }
           });
           if (!response.success) {
             throw new Error(teilInfo ? `${teilInfo}: ${response.error}` : response.error);
@@ -1930,6 +1934,26 @@ ${feedbacks}
     return fragen.length >= 2 ? fragen : null;
   }
 
+  // Fallback für Dokumente ohne Nummerierung: Jede Frage endet mit einer Lösungszeile
+  // („Answer: D“, „Antwort: B“, „Lösung: A“, „Correct answer: C“). Danach beginnt die nächste
+  // Frage — inklusive einer evtl. Titelzeile davor. Gibt null zurück, wenn < 2 Lösungszeilen.
+  function teileFragenNachLoesungszeile(text) {
+    const loesungRe = /^\s*(?:richtige\s+antwort|correct\s+answer|antwort|answer|lösung|loesung|solution)\s*:/i;
+    const fragen = [];
+    let aktuell = [];
+    text.split(/\r?\n/).forEach(zeile => {
+      if (!zeile.trim()) return;
+      aktuell.push(zeile.trim());
+      if (loesungRe.test(zeile)) {
+        fragen.push(aktuell.join('\n'));
+        aktuell = [];
+      }
+    });
+    // Rest nach der letzten Lösungszeile ohne eigene Lösung an die letzte Frage hängen
+    if (aktuell.length && fragen.length) fragen[fragen.length - 1] += '\n' + aktuell.join('\n');
+    return fragen.length >= 2 ? fragen : null;
+  }
+
   async function extrahierePdfText(file) {
     try {
       const workerUrl = chrome.runtime.getURL('libs/pdf.worker.min.mjs');
@@ -2204,7 +2228,7 @@ ${feedbacks}
         <input type="file" id="pool-datei-input" accept=".docx,.txt,.md,.pdf"
           style="width:100%;font-size:11px;color:#ccc;margin-bottom:6px;">
         <div style="margin-top:6px;font-size:10px;color:#6ee7a0;background:#1a2a1a;border-left:2px solid #6ee7a0;padding:5px 8px;border-radius:3px;margin-bottom:8px;">
-          💡 Nummerierte Fragen (1, 2, 3 …) werden automatisch in Portionen zu je 30 übersetzt und in einer QTI-Datei zusammengeführt. Ohne erkennbare Nummerierung: max. 30 Fragen pro Datei.
+          💡 Fragen mit Nummerierung (1, 2, 3 …) oder Lösungszeile („Antwort: B“ / „Answer: B“) werden automatisch in Portionen zu je 30 übertragen und in einer QTI-Datei zusammengeführt. Sprache und vorhandene Fragentitel bleiben erhalten. Sonst: max. 30 Fragen pro Datei.
         </div>
         <label class="ilias-filler-label" for="pool-datei-prompt">
           Interpretationshinweise für die KI <span style="font-weight:400;color:#777;">(optional)</span>
