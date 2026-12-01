@@ -29,3 +29,13 @@ npm-debug.log
 # Keine Storage-Dumps oder Kontext-Exporte
 storage-export*.json
 kontext-export*.json
+
+# Lokale Claude-Code-Daten (Einstellungen, Worktrees)
+.claude/
+
+# Vorsorglich: Umgebungsvariablen, Schlüssel und Exporte
+.env.*
+*.pem
+*.key
+*export*.json
+secrets*
