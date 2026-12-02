@@ -21,11 +21,11 @@
       ],
       "js": [
         "libs/mammoth.min.js",
+        "libs/jszip.min.js",
         "utils/storage.js",
         "content/detector.js",
         "content/fillers/lernmodul.js",
         "content/fillers/kursseite.js",
-        "content/fillers/wiki.js",
         "content/fillers/test.js",
         "content/fillers/aufgabe.js",
         "content/fillers/pruefungssetup.js",
@@ -40,7 +40,8 @@
     "default_title": "ILIAS Content Filler"
   },
   "web_accessible_resources": [
-    "panel/*",
-    "utils/*"
+    "utils/*",
+    "libs/pdf.worker.min.mjs",
+    "libs/pdf.min.mjs"
   ]
 }

@@ -9,21 +9,6 @@ const KursseiteFiller = (() => {
     }
   }
 
-  function waitForElement(selector, root, timeout = 8000) {
-    root = root || document;
-    return new Promise((resolve, reject) => {
-      const el = root.querySelector(selector);
-      if (el) { resolve(el); return; }
-      const start = Date.now();
-      const obs = new MutationObserver(() => {
-        const found = root.querySelector(selector);
-        if (found) { obs.disconnect(); resolve(found); return; }
-        if (Date.now() - start > timeout) { obs.disconnect(); reject(new Error('Timeout: ' + selector)); }
-      });
-      obs.observe(root.body || root.documentElement || root, { subtree: true, childList: true });
-    });
-  }
-
   /**
    * Strategie 1: TinyMCE global API (falls im selben window-Kontext)
    */
@@ -31,11 +16,13 @@ const KursseiteFiller = (() => {
     try {
       if (typeof tinymce !== 'undefined' && tinymce.activeEditor) {
         tinymce.activeEditor.setContent(content, { format: 'raw' });
+        tinymce.activeEditor.setDirty(true); // ILIAS erkennt den Inhalt als Änderung
         tinymce.activeEditor.fire('change');
         return true;
       }
       if (typeof tinymce !== 'undefined' && tinymce.editors && tinymce.editors.length > 0) {
         tinymce.editors[0].setContent(content, { format: 'raw' });
+        tinymce.editors[0].setDirty(true);
         tinymce.editors[0].fire('change');
         return true;
       }
@@ -77,6 +64,7 @@ const KursseiteFiller = (() => {
         const iframeWin = iframe.contentWindow;
         if (iframeWin && iframeWin.tinymce && iframeWin.tinymce.activeEditor) {
           iframeWin.tinymce.activeEditor.setContent(content);
+          iframeWin.tinymce.activeEditor.setDirty(true);
           iframeWin.tinymce.activeEditor.fire('change');
         }
 
@@ -85,6 +73,7 @@ const KursseiteFiller = (() => {
           const editors = tinymce.editors || [];
           if (editors.length > 0) {
             editors[0].setContent(content);
+            editors[0].setDirty(true);
             editors[0].fire('change');
           }
         }

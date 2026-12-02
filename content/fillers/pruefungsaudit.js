@@ -40,34 +40,6 @@ const PruefungsAudit = (() => {
     return null;
   }
 
-  function findInputValue(labelText) {
-    // Sucht ein Input/Select per Label-Text
-    const labels = document.querySelectorAll('label');
-    for (const label of labels) {
-      if (!label.textContent.includes(labelText)) continue;
-      const forId = label.getAttribute('for');
-      const input = forId
-        ? document.getElementById(forId)
-        : label.parentElement?.querySelector('input, select');
-      if (input && input.value !== undefined) return input.value.trim();
-    }
-    return null;
-  }
-
-  function findInputValueInSection(sectionLabelText, inputType) {
-    // Sucht Input innerhalb einer .il-section-input die das Label enthält
-    const sections = document.querySelectorAll('.il-section-input, .form-group');
-    for (const section of sections) {
-      const lbl = section.querySelector('label');
-      if (!lbl || !lbl.textContent.includes(sectionLabelText)) continue;
-      const inp = inputType
-        ? section.querySelector(`input[type="${inputType}"], input`)
-        : section.querySelector('input[type="text"], input[type="password"], input[type="number"], input');
-      if (inp) return inp.value.trim();
-    }
-    return null;
-  }
-
   // ── Einzelne Einstellungen auslesen ───────────────────────────────────────
 
   function readZugang() {

@@ -38,16 +38,6 @@ runtime.onMessage.addListener((message, sender, sendResponse) => {
       .catch(err  => sendResponse({ success: false, error: err.message }));
     return true;
   }
-  if (message.type === 'GET_SETTINGS') {
-    storageApi.get(['apiKey', 'autoSave', 'language', 'provider', 'customModel'], result => {
-      sendResponse({ success: true, data: result });
-    });
-    return true;
-  }
-  if (message.type === 'SAVE_SETTINGS') {
-    storageApi.set(message.payload, () => sendResponse({ success: true }));
-    return true;
-  }
   if (message.type === 'GET_KONTEXT_INFO') {
     storageApi.get(['kontextDokumente', 'kontextManuell'], (result) => {
       const dokumente = result.kontextDokumente || [];
@@ -70,11 +60,7 @@ async function handleReviewRequest({ system, prompt, apiKey, provider, customMod
   if (!apiKey) throw new Error('Kein API Key konfiguriert.');
   provider = provider || 'kiconnect';
   const model = customModel || DEFAULT_MODELS[provider];
-  if (provider === 'anthropic') {
-    return callAnthropic({ apiKey, model, system, prompt });
-  } else {
-    return callOpenAICompatible({ provider, apiKey, model, system, prompt });
-  }
+  return callOpenAICompatible({ provider, apiKey, model, system, prompt });
 }
 
 async function handleRequest({ prompt, objectType, apiKey, language, provider, customModel, useKontext, useUDL, ausDatei }) {
@@ -118,11 +104,6 @@ WICHTIGE ANWEISUNG: Der obige Kurskontext ist deine einzige inhaltliche Quelle.
 - Wenn der Kontext Prozesse beschreibt, gib diese vollständig und in korrekter Reihenfolge wieder.
 - Wenn der Kontext nicht genug Information für den Prompt enthält, weise darauf hin statt zu halluzinieren.`;
     }
-  } else {
-  }
-
-  if (provider === 'kiconnect') {
-    return callOpenAICompatible({ provider, apiKey, model, system, prompt });
   }
 
   return callOpenAICompatible({ provider, apiKey, model, system, prompt });

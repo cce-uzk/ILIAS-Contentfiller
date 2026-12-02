@@ -5,8 +5,7 @@
   "description": "Befüllt ILIAS-Objekte automatisch mit KI-generierten oder manuellen Inhalten.",
   "permissions": [
     "storage",
-    "activeTab",
-    "scripting"
+    "activeTab"
   ],
   "host_permissions": [
     "*://*/*"
@@ -26,7 +25,6 @@
         "content/detector.js",
         "content/fillers/lernmodul.js",
         "content/fillers/kursseite.js",
-        "content/fillers/wiki.js",
         "content/fillers/test.js",
         "content/fillers/aufgabe.js",
         "content/fillers/pruefungssetup.js",
@@ -43,7 +41,6 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "panel/*",
         "utils/*",
         "libs/pdf.worker.min.mjs",
         "libs/pdf.min.mjs"

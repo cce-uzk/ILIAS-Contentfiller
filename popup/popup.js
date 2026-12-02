@@ -286,8 +286,6 @@ async function loadSettings() {
   autoSaveCb.checked = !!result.autoSave;
 
   if (result.customModel) customModelInput.value = result.customModel;
-  const ipRangeEl = document.getElementById('ip-range');
-  if (ipRangeEl && result.ipRange) ipRangeEl.value = result.ipRange;
 
   // Alle statischen UI-Texte übersetzen
   applyTranslations(lang);
@@ -304,9 +302,8 @@ saveBtn.addEventListener('click', async () => {
   const language    = [...langRadios].find(r => r.checked)?.value || 'de';
   const provider    = providerSelect.value;
   const customModel = customModelInput.value.trim();
-  const ipRange     = document.getElementById('ip-range')?.value.trim() || '';
 
-  await set({ apiKey, autoSave, language, provider, customModel, ipRange });
+  await set({ apiKey, autoSave, language, provider, customModel });
 
   setApiKeyStatus(!!apiKey);
   statusProvider.textContent = PROVIDER_META[provider]?.label || provider;
@@ -428,22 +425,6 @@ document.getElementById('btn-import').addEventListener('click', async () => {
     saveStatus.textContent = t('import_err') + e.message;
   }
 });
-
-// ── IP-Range speichern ────────────────────────────────────────────────────────
-
-const saveIpBtn    = document.getElementById('btn-save-ip');
-const ipSaveStatus = document.getElementById('ip-save-status');
-
-if (saveIpBtn) {
-  saveIpBtn.addEventListener('click', async () => {
-    const ipRange = document.getElementById('ip-range')?.value.trim() || '';
-    await set({ ipRange });
-    if (ipSaveStatus) {
-      ipSaveStatus.textContent = t('saved');
-      setTimeout(() => { ipSaveStatus.textContent = ''; }, 2000);
-    }
-  });
-}
 
 // ── Tab-Switching ─────────────────────────────────────────────────────────────
 

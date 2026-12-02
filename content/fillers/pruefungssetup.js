@@ -136,7 +136,6 @@ const PruefungsSetupFiller = (() => {
       if (found) { resolve(found); return; }
 
       // MutationObserver: warten bis DOM sich ändert
-      let elapsed = 0;
       const obs = new MutationObserver(() => {
         const inp = findInSection();
         if (inp) { obs.disconnect(); resolve(inp); }
@@ -162,47 +161,8 @@ const PruefungsSetupFiller = (() => {
     todo.push('  Beispiel: Schlüsselübergabe 10:30 Uhr → Zugang ab 11:00 Uhr');
     todo.push('Endzeit: Leer lassen — Test nach Ende manuell offline stellen');
 
-    // IP-Filterung setzen (aus Popup-Einstellungen)
-    if (config.ipRange) {
-      const ipSelectors = [
-        'input[name*="ip_range"]',
-        'input[name*="ip_filter"]',
-        'input[name*="allowedUsers"]',
-        '#il_ui_fw_69C671d085fd95_07332597'
-      ];
-      let ipSet = false;
-      for (const sel of ipSelectors) {
-        const el = document.querySelector(sel);
-        if (el) {
-          el.value = config.ipRange;
-          el.dispatchEvent(new Event('change', { bubbles: true }));
-          ipSet = true;
-          break;
-        }
-      }
-      // Fallback: per Label suchen
-      if (!ipSet) {
-        const labels = document.querySelectorAll('label');
-        for (const label of labels) {
-          if (label.textContent.includes('IP-Filterung')) {
-            const forId = label.getAttribute('for');
-            const input = forId
-              ? document.getElementById(forId)
-              : label.parentElement?.querySelector('input[type="text"]');
-            if (input) {
-              input.value = config.ipRange;
-              input.dispatchEvent(new Event('change', { bubbles: true }));
-              ipSet = true;
-              break;
-            }
-          }
-        }
-      }
-      if (ipSet) ok.push(`IP-Filterung: ${config.ipRange}`);
-      else todo.push('IP-Filterung: Bitte manuell eintragen');
-    } else {
-      todo.push('IP-Filterung: IP-Range im Popup eintragen, dann erneut ausführen');
-    }
+    // IP-Filterung: wird vom CCE händisch in ILIAS eingetragen, nicht über das Plugin
+    todo.push('IP-Filterung: Wird vom CCE händisch in ILIAS eingetragen.');
 
     // ── Steuerung Testdurchlauf ───────────────────────────────────────────
     if (setCheckbox('Anzahl von Testdurchläufen begrenzen', true)) {

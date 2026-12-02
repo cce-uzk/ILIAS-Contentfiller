@@ -339,7 +339,6 @@
       const zielgruppe = document.getElementById('ilias-lm-zielgruppe')?.value.trim()|| '';
       const umfang     = document.getElementById('ilias-lm-umfang')?.value            || '300';
       const mitFrage   = document.getElementById('ilias-lm-mit-frage')?.checked      || false;
-      const frageTyp   = document.getElementById('ilias-lm-frage-typ')?.value        || 'single';
 
       if (!thema) {
         ILIASFillerPanel.setStatus('⚠️ Bitte ein Thema eingeben.');
@@ -485,7 +484,7 @@
           objectType: objectType || 'kursseite',
           apiKey: settings.apiKey,
           language: settings.language || 'de',
-          provider: settings.provider || 'groq',
+          provider: settings.provider || 'kiconnect',
           customModel: settings.customModel || '',
           useKontext,
           useUDL
@@ -543,15 +542,13 @@
   if (pruefungsBtn) {
     pruefungsBtn.addEventListener('click', async () => {
       const minuten  = document.getElementById('ilias-pruefung-minuten').value || '60';
-      const settings = await ILIASFillerStorage.getMultiple(['ipRange']);
-      const ipRange  = settings.ipRange || '';
       pruefungsBtn.disabled = true;
       pruefungsBtn.textContent = '⏳ Setze Einstellungen…';
       if (statusEl) { statusEl.textContent = '⏳ Setze Prüfungseinstellungen…'; statusEl.className = 'ilias-filler-status info'; }
       // Temporär eigene setStatus verwenden
       const origSetStatus = window.ILIASFillerPanel.setStatus;
       window.ILIASFillerPanel.setStatus = window.ILIASFillerPruefungStatus.setStatus;
-      await PruefungsSetupFiller.setupSummativePruefung({ minuten, ipRange });
+      await PruefungsSetupFiller.setupSummativePruefung({ minuten });
       window.ILIASFillerPanel.setStatus = origSetStatus;
       pruefungsBtn.disabled = false;
       pruefungsBtn.textContent = '🎓 Erneut ausführen';
@@ -1277,7 +1274,6 @@ ${dateiPromptHinweis ? 'ZUSÄTZLICHE HINWEISE:\n' + dateiPromptHinweis + '\n\n' 
           giftTeile.push(response.data.trim());
         }
         giftText = giftTeile.join('\n\n');
-        console.log('[CF GIFT-OUTPUT]', giftText);
       }
 
       // GIFT → QTI konvertieren
@@ -1753,10 +1749,6 @@ ${feedbacks}
     const anzahlSegmente = segmente.length;
     const presentationTeile = segmente.map((seg, segIdx) => {
       if (seg.typ === 'text') {
-        const istErster = segIdx === 0 || (segIdx === 1 && segmente[0].typ !== 'text');
-        const istLetzter = segIdx === anzahlSegmente - 1 || 
-          (segIdx === anzahlSegmente - 2 && segmente[anzahlSegmente-1].typ !== 'text');
-        
         // Erstes Textsegment: xhtml mit öffnendem <p>
         if (segIdx === 0) {
           return `<material><mattext texttype="text/xhtml">&lt;p&gt;${escapeXml(seg.inhalt)}</mattext></material>`;

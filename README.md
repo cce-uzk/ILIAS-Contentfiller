@@ -44,7 +44,7 @@ Das Plugin erkennt automatisch den vorliegenden ILIAS-Objekttyp und bietet drei 
 Optionaler Toggle im KI-Tab für Kursseiten, Lernmodule und Aufgaben. Mit aktiviertem Toggle generiert die KI Inhalte nach den drei Prinzipien des Universal Design for Learning: Repräsentation (mehrere Darstellungsformen), Handlung & Ausdruck (Reflexionsfrage) und Engagement (Lebensweltbezug).
 
 ### 🎓 Prüfungssetup
-Setzt automatisch alle relevanten Prüfungseinstellungen für summative E-Klausuren: Testpasswort, Kiosk-Modus, Bearbeitungsdauer, IP-Filterung, Einleitungstext und mehr.
+Setzt automatisch alle relevanten Prüfungseinstellungen für summative E-Klausuren: Testpasswort, Kiosk-Modus, Bearbeitungsdauer, Einleitungstext und mehr. Die IP-Filterung wird nicht vom Plugin gesetzt, sondern vom CCE händisch in ILIAS eingetragen.
 
 ### 📋 Audit-Tab
 Liest aktuelle Einstellungen aus ILIAS aus und zeigt offene Punkte als strukturierte Checkliste. Unterstützt Prüfungssetup, Kurs, Buchungspool und Buchungsplan.

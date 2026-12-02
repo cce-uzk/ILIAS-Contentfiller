@@ -392,7 +392,6 @@ const TestFiller = (() => {
     }
 
     // SCHRITT 6: Vorschau anzeigen
-    const filledCount  = Math.min(inputs.length, questionData.answers.length);
     const preview      = questionData.answers.map(a => `${a.correct ? '✅' : '❌'} ${a.text}`).join('\n');
     const scoringInfo  = type === 'multiple'
       ? `Partielles Scoring: je ${partialPoint} Pkt. pro korrekte Auswahl`
