@@ -122,6 +122,7 @@ ilias-content-filler/
 ├── content/
 │   ├── detector.js            ILIAS-Objekttyp-Erkennung
 │   ├── injector.js            Panel-UI, Event-Handler, State-Persistenz
+│   ├── textextraktion.js      Word-/PDF-Text auslesen (Panel und Popup)
 │   └── fillers/
 │       ├── lernmodul.js
 │       ├── kursseite.js

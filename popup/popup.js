@@ -620,8 +620,8 @@ loadSettings();
     const name = file.name.toLowerCase();
     if (name.endsWith('.docx')) {
       const arrayBuffer = await file.arrayBuffer();
-      const result = await mammoth.extractRawText({ arrayBuffer });
-      return result.value;
+      const result = await mammoth.convertToHtml({ arrayBuffer });
+      return TextExtraktion.docxHtmlZuText(result.value);
     }
     if (name.endsWith('.pdf')) {
       return await extrahierePdfText(file);
@@ -647,19 +647,25 @@ loadSettings();
     for (let i = 1; i <= pdf.numPages; i++) {
       const page = await pdf.getPage(i);
       const content = await page.getTextContent();
-      const seitenText = content.items.map(item => item.str).join(' ');
-      teile.push(seitenText);
+      teile.push(TextExtraktion.pdfItemsZuZeilen(content.items));
     }
 
-    const text = teile.join('\n');
+    const text = teile.join('\n').trim();
     if (!text.trim()) {
       throw new Error('Kein Text extrahierbar. Möglicherweise eine gescannte PDF — bitte als .docx oder .txt exportieren.');
     }
     return text;
   }
 
+  // Überflüssige Leerzeichen und Leerzeilen entfernen, Zeilenumbrüche aber behalten,
+  // damit Überschriften, Listen und Absätze für die KI erkennbar bleiben.
   function normalisiereText(text) {
-    return text.replace(/\s+/g, ' ').trim();
+    return text
+      .replace(/\r\n?/g, '\n')
+      .replace(/[^\S\n]+/g, ' ')
+      .replace(/ *\n */g, '\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
   }
 
   saveBtn.addEventListener('click', async () => {

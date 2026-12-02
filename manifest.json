@@ -22,6 +22,7 @@
         "libs/mammoth.min.js",
         "libs/jszip.min.js",
         "utils/storage.js",
+        "content/textextraktion.js",
         "content/detector.js",
         "content/fillers/lernmodul.js",
         "content/fillers/kursseite.js",

@@ -1208,9 +1208,11 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
         let rohText = '';
         ILIASFillerPanel.setStatus('⏳ Lese Datei…');
         if (file.name.endsWith('.docx')) {
+          // Als HTML einlesen statt extractRawText: erhält weiche Zeilenumbrüche
+          // (Umschalt+Enter) und automatische Nummerierung von Word-Listen
           const ab = await file.arrayBuffer();
-          const result = await mammoth.extractRawText({ arrayBuffer: ab });
-          rohText = result.value;
+          const result = await mammoth.convertToHtml({ arrayBuffer: ab });
+          rohText = TextExtraktion.docxHtmlZuText(result.value);
         } else if (file.name.endsWith('.pdf')) {
           rohText = await extrahierePdfText(file);
         } else {
@@ -1877,33 +1879,6 @@ ${feedbacks}
   // Datei-Übersetzung im Fragenpool: max. Fragen pro KI-Anfrage
   const POOL_PORTION = 30;
 
-  // Setzt die Textstücke einer PDF-Seite anhand ihrer Position wieder zu Zeilen zusammen
-  // (statt alles zu einer einzigen Zeile zu verkleben). Nötig, um Fragennummern am
-  // Zeilenanfang zu erkennen; rechts stehende Lösungen landen am Ende der Zeile.
-  function pdfItemsZuZeilen(items) {
-    const zeilen = [];
-    items.forEach(item => {
-      if (!item.str || !item.str.trim() || !item.transform) return;
-      const x = item.transform[4];
-      const y = item.transform[5];
-      let zeile = zeilen.find(z => Math.abs(z.y - y) <= 3);
-      if (!zeile) { zeile = { y, teile: [] }; zeilen.push(zeile); }
-      zeile.teile.push({ x, breite: item.width || 0, str: item.str });
-    });
-    zeilen.sort((a, b) => b.y - a.y); // PDF-Koordinaten: oben = großes y
-    return zeilen.map(z => {
-      z.teile.sort((a, b) => a.x - b.x);
-      let text = '';
-      let ende = null;
-      z.teile.forEach(t => {
-        if (ende !== null && t.x - ende > 1) text += ' ';
-        text += t.str;
-        ende = t.x + t.breite;
-      });
-      return text.replace(/\s+/g, ' ').trim();
-    }).filter(Boolean).join('\n');
-  }
-
   // Erkennt fortlaufend nummerierte Fragen (1, 2, 3 … am Zeilenanfang, auch „1.“, „1)“,
   // „Frage 1“) und gibt sie als Liste zurück. Text vor Frage 1 (Deckblatt) wird verworfen.
   // Nur die jeweils nächste Nummer zählt, damit Zahlen im Fließtext (z. B. „100 Gesunden“
@@ -1959,7 +1934,7 @@ ${feedbacks}
       for (let i = 1; i <= pdf.numPages; i++) {
         const page = await pdf.getPage(i);
         const content = await page.getTextContent();
-        teile.push(pdfItemsZuZeilen(content.items));
+        teile.push(TextExtraktion.pdfItemsZuZeilen(content.items));
       }
 
       const text = teile.join('\n').trim();
