@@ -135,7 +135,12 @@ ilias-content-filler/
 │   ├── popup.js
 │   └── popup.css
 ├── libs/
-│   └── mammoth.min.js         Lokal gebündelt (kein CDN wegen ILIAS CSP)
+│   ├── mammoth.min.js         Word-Import  (alle Bibliotheken lokal gebündelt,
+│   ├── jszip.min.js           QTI-ZIP-Export  kein CDN wegen ILIAS CSP)
+│   ├── pdf.min.mjs            PDF-Import
+│   ├── pdf.worker.min.mjs     PDF-Import (Worker)
+│   ├── THIRD-PARTY-LICENSES.md  Lizenzen der Fremd-Bibliotheken
+│   └── LICENSE-pdfjs-Apache-2.0.txt
 └── utils/
     └── storage.js
 ```
@@ -151,6 +156,8 @@ Dieses Plugin entstand im Rahmen der Arbeit des **Competence Centers E-Learning 
 ## Lizenz
 
 MIT License — siehe `LICENSE`
+
+Mitgelieferte Fremd-Bibliotheken (mammoth.js: BSD-2-Clause, JSZip: MIT, PDF.js: Apache 2.0) stehen unter ihren eigenen Lizenzen — siehe [`libs/THIRD-PARTY-LICENSES.md`](libs/THIRD-PARTY-LICENSES.md).
 
 ---
 
