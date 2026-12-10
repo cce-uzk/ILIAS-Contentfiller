@@ -21,6 +21,7 @@
   const panelContainer = document.createElement('div');
   panelContainer.innerHTML = getPanelHTML(objectType, version);
   document.body.appendChild(panelContainer);
+  FillerIcons.beobachte(document.getElementById('ilias-filler-panel')); // Emoji → Icons
 
   // ── Drag & Drop für Panel ────────────────────────────────────────────
   (function makeDraggable() {
@@ -126,7 +127,7 @@
   // Toggle-Button
   const toggleBtn = document.createElement('button');
   toggleBtn.id = 'ilias-filler-toggle';
-  toggleBtn.innerHTML = '✏️';
+  toggleBtn.innerHTML = FillerIcons.svg('stift');
   toggleBtn.title = 'ILIAS Content Filler';
   document.body.appendChild(toggleBtn);
 
@@ -137,7 +138,7 @@
       if (el) {
         el.textContent = msg;
         el.className = 'ilias-filler-status ' +
-          (msg.startsWith('✅') ? 'success' : msg.startsWith('❌') ? 'error' : 'info');
+          (msg.startsWith('✅') ? 'success' : msg.startsWith('❌') ? 'error' : msg.startsWith('⚠') ? 'warn' : 'info');
       }
     }
   };
@@ -534,7 +535,8 @@
         statusEl.textContent = firstLine;
         statusEl.className = 'ilias-filler-status ' +
           (firstLine.startsWith('✅') ? 'success' :
-           firstLine.startsWith('❌') ? 'error' : 'info');
+           firstLine.startsWith('❌') ? 'error' :
+           firstLine.startsWith('⚠') ? 'warn' : 'info');
       }
     }
   };
@@ -587,7 +589,7 @@
       const tr = document.createElement('tr');
       tr.style.borderBottom = '1px solid #3a3a3a';
       const statusIcon  = row.ok === true  ? '✔️' : row.ok === false ? '✖️' : '⚠️';
-      const statusColor = row.ok === true  ? '#90c890' : row.ok === false ? '#f09090' : '#e0c060';
+      const statusColor = row.ok === true  ? '#4fd1b5' : row.ok === false ? '#ff8f7a' : '#f4e66a';
       if (row.ok === false) tr.style.background = '#2a2020';
       else if (row.ok === 'warn') tr.style.background = '#2a2a1a';
       tr.innerHTML =
@@ -1321,11 +1323,11 @@ ${dateiPromptHinweis ? 'ZUSÄTZLICHE HINWEISE:\n' + dateiPromptHinweis + '\n\n' 
 
       // Zusammenfassung anzeigen
       zusammenfassung.innerHTML =
-        (abweichung ? `<span style="color:#e0c060;">${abweichungText}</span><br>` : '') +
+        (abweichung ? `<span style="color:#f4e66a;">${abweichungText}</span><br>` : '') +
         `✅ <strong>${anzahlFragen} Fragen</strong> generiert<br>` +
         `📊 ${typenStat}<br>` +
         `📦 QTI-ZIP bereit zum Download<br>` +
-        `<span style="font-size:10px;color:#aaa;">→ In ILIAS: Fragenpool → Importieren → ZIP auswählen</span>`;
+        `<span style="font-size:12px;color:#aaa;">→ In ILIAS: Fragenpool → Importieren → ZIP auswählen</span>`;
       ergebnisDiv.style.display = 'block';
       ILIASFillerPanel.setStatus(abweichung
         ? abweichungText
@@ -2015,17 +2017,17 @@ ${feedbacks}
     return `
 <div id="ilias-filler-panel">
   <div id="ilias-filler-header">
-    <span class="ilias-filler-title">✏️ ILIAS Content Filler</span>
+    <span class="ilias-filler-title">${FillerIcons.svg('pencil-square')} ILIAS Content Filler</span>
     <button id="ilias-filler-close" title="Schließen">✕</button>
   </div>
 
   <div id="ilias-filler-tabs">
-    <button class="ilias-filler-tab active" data-tab="ki">🤖 KI</button>
-    <button class="ilias-filler-tab" data-tab="manuell">✏️ Manuell</button>
-    <button class="ilias-filler-tab" data-tab="datei">📄 Datei</button>
-    <button class="ilias-filler-tab" data-tab="pool">📝 Pool</button>
-    <button class="ilias-filler-tab" data-tab="pruefung" id="ilias-tab-btn-pruefung" style="display:${objectType === 'pruefungssetup' ? 'flex' : 'none'}">🎓 Prüfung</button>
-    <button class="ilias-filler-tab" data-tab="audit" id="ilias-tab-btn-audit" style="display:${['pruefungssetup','kurs','buchungspool','buchungsplan'].includes(objectType) ? 'flex' : 'none'}">📋 Audit</button>
+    <button class="ilias-filler-tab active" data-tab="ki">${FillerIcons.svg('robot')}<span>KI</span></button>
+    <button class="ilias-filler-tab" data-tab="manuell">${FillerIcons.svg('keyboard')}<span>Manuell</span></button>
+    <button class="ilias-filler-tab" data-tab="datei">${FillerIcons.svg('file-earmark-arrow-up')}<span>Datei</span></button>
+    <button class="ilias-filler-tab" data-tab="pool">${FillerIcons.svg('ilias-qpl')}<span>Pool</span></button>
+    <button class="ilias-filler-tab" data-tab="pruefung" id="ilias-tab-btn-pruefung" style="display:${objectType === 'pruefungssetup' ? 'flex' : 'none'}">${FillerIcons.svg('mortarboard')}<span>Prüfung</span></button>
+    <button class="ilias-filler-tab" data-tab="audit" id="ilias-tab-btn-audit" style="display:${['pruefungssetup','kurs','buchungspool','buchungsplan'].includes(objectType) ? 'flex' : 'none'}">${FillerIcons.svg('clipboard-check')}<span>Audit</span></button>
   </div>
 
   <div id="ilias-filler-body">
@@ -2048,7 +2050,7 @@ ${feedbacks}
 
       ${objectType === 'lernmodul' ? `
       <!-- Banner: erscheint wenn Frage wartet -->
-      <div id="ilias-lm-frage-banner" style="display:none;background:#1a2a1a;border-left:3px solid #6ee7a0;border-radius:4px;padding:8px 10px;margin-bottom:8px;font-size:11px;color:#90c890;line-height:1.5;">
+      <div id="ilias-lm-frage-banner" style="display:none;background:#1c2b29;border-left:3px solid #4fd1b5;border-radius:4px;padding:8px 10px;margin-bottom:8px;font-size:13px;color:#4fd1b5;line-height:1.5;">
         📝 <strong>Selbstüberprüfungsfrage bereit!</strong><br>
         Klicke auf „✨ Generieren" um sie in den aktuellen Frageblock einzufügen.
       </div>
@@ -2059,7 +2061,7 @@ ${feedbacks}
         placeholder="z.B. Einführung in die Neurobiologie">
 
       <label class="ilias-filler-label" for="ilias-lm-typ" style="margin-top:8px;">Seitentyp:</label>
-      <select id="ilias-lm-typ" style="width:100%;padding:7px 8px;border:1px solid #555;border-radius:4px;background:#2e2e2e;color:#fff;font-size:12px;margin-bottom:6px;">
+      <select id="ilias-lm-typ" style="width:100%;padding:7px 8px;border:1px solid #555;border-radius:4px;background:#2e2e2e;color:#fff;font-size:13px;margin-bottom:6px;">
         <option value="einfuehrung">Einführung</option>
         <option value="kerninhalt">Kerninhalt</option>
         <option value="vertiefung">Vertiefung</option>
@@ -2081,17 +2083,17 @@ ${feedbacks}
         <div style="width:80px;">
           <label class="ilias-filler-label" for="ilias-lm-umfang">Wörter</label>
           <input type="number" id="ilias-lm-umfang" value="300" min="100" max="800"
-            style="width:100%;padding:7px 8px;border:1px solid #555;border-radius:4px;background:#2e2e2e;color:#fff;font-size:12px;box-sizing:border-box;">
+            style="width:100%;padding:7px 8px;border:1px solid #555;border-radius:4px;background:#2e2e2e;color:#fff;font-size:13px;box-sizing:border-box;">
         </div>
       </div>
 
       <label style="display:flex;align-items:center;gap:8px;margin-top:10px;cursor:pointer;">
         <input type="checkbox" id="ilias-lm-mit-frage" style="width:14px;height:14px;cursor:pointer;">
-        <span style="font-size:12px;color:#ccc;">Selbstüberprüfungsfrage am Ende einfügen</span>
+        <span style="font-size:13px;color:#ccc;">Selbstüberprüfungsfrage am Ende einfügen</span>
       </label>
       <div id="ilias-lm-frage-optionen" style="display:none;margin-top:6px;padding:8px;background:#252525;border-radius:4px;border:1px solid #444;">
         <label class="ilias-filler-label" style="margin-top:0;">Fragetyp:</label>
-        <select id="ilias-lm-frage-typ" style="width:100%;padding:6px 8px;border:1px solid #555;border-radius:4px;background:#2e2e2e;color:#fff;font-size:12px;">
+        <select id="ilias-lm-frage-typ" style="width:100%;padding:6px 8px;border:1px solid #555;border-radius:4px;background:#2e2e2e;color:#fff;font-size:13px;">
           <option value="single">Single Choice (eine richtige Antwort)</option>
           <option value="multiple">Multiple Choice (mehrere richtige Antworten)</option>
         </select>
@@ -2104,16 +2106,16 @@ ${feedbacks}
       <div style="display:flex;align-items:center;gap:8px;margin-top:6px;">
         <label class="ilias-filler-label" style="margin:0;white-space:nowrap;" for="ilias-ki-woerter">Wörter:</label>
         <input type="number" id="ilias-ki-woerter" value="300" min="100" max="1000" step="50"
-          style="width:70px;padding:5px 8px;border:1px solid #555;border-radius:4px;background:#2e2e2e;color:#fff;font-size:12px;">
-        <span style="font-size:11px;color:#aaa;">ca. Umfang des generierten Textes</span>
+          style="width:70px;padding:5px 8px;border:1px solid #555;border-radius:4px;background:#2e2e2e;color:#fff;font-size:13px;">
+        <span style="font-size:13px;color:#aaa;">ca. Umfang des generierten Textes</span>
       </div>
       `}
 
-      <label id="ilias-ki-kontext-row" style="display:none;align-items:center;gap:8px;margin:8px 0;cursor:pointer;font-size:11px;color:#aad;">
+      <label id="ilias-ki-kontext-row" style="display:none;align-items:center;gap:8px;margin:8px 0;cursor:pointer;font-size:13px;color:#ddd;">
         <input type="checkbox" id="ilias-ki-kontext" style="width:13px;height:13px;cursor:pointer;">
         <span id="ilias-ki-kontext-label">📚 Kurskontext nutzen</span>
       </label>
-      <label id="ilias-ki-udl-row" style="display:none;align-items:center;gap:8px;margin:4px 0 8px 0;cursor:pointer;font-size:11px;color:#ada;">
+      <label id="ilias-ki-udl-row" style="display:none;align-items:center;gap:8px;margin:4px 0 8px 0;cursor:pointer;font-size:13px;color:#ddd;">
         <input type="checkbox" id="ilias-ki-udl" style="width:13px;height:13px;cursor:pointer;">
         <span title="Repräsentation · Handlung &amp; Ausdruck · Engagement">♿ UDL-Prinzipien anwenden</span>
       </label>
@@ -2141,11 +2143,11 @@ ${feedbacks}
       <div style="margin-bottom:10px;">
         <label class="ilias-filler-label" style="margin-bottom:4px;">Modus:</label>
         <div style="display:flex;gap:6px;">
-          <label style="flex:1;display:flex;align-items:center;gap:5px;font-size:11px;cursor:pointer;padding:6px 8px;border:1px solid #555;border-radius:4px;background:#2a2a2a;">
+          <label style="flex:1;display:flex;align-items:center;gap:5px;font-size:13px;cursor:pointer;padding:6px 8px;border:1px solid #555;border-radius:4px;background:#2a2a2a;">
             <input type="radio" name="pool-modus" value="ki" checked style="cursor:pointer;">
             ✨ KI generiert
           </label>
-          <label style="flex:1;display:flex;align-items:center;gap:5px;font-size:11px;cursor:pointer;padding:6px 8px;border:1px solid #555;border-radius:4px;background:#2a2a2a;">
+          <label style="flex:1;display:flex;align-items:center;gap:5px;font-size:13px;cursor:pointer;padding:6px 8px;border:1px solid #555;border-radius:4px;background:#2a2a2a;">
             <input type="radio" name="pool-modus" value="datei" style="cursor:pointer;">
             📄 Aus Word/Text (1:1)
           </label>
@@ -2162,31 +2164,31 @@ ${feedbacks}
           <div style="flex:1;">
             <label class="ilias-filler-label" for="pool-anzahl">Anzahl <span style="color:#aaa;font-weight:400;">(max. 10)</span></label>
             <input type="number" id="pool-anzahl" value="5" min="1" max="10"
-              style="width:100%;padding:6px 8px;border:1px solid #555;border-radius:4px;background:#2e2e2e;color:#fff;font-size:12px;box-sizing:border-box;">
+              style="width:100%;padding:6px 8px;border:1px solid #555;border-radius:4px;background:#2e2e2e;color:#fff;font-size:13px;box-sizing:border-box;">
           </div>
         </div>
-        <span style="font-size:10px;color:#aaa;display:block;margin-top:2px;">💡 Empfehlung: max. 10 Fragen pro Anfrage für beste Qualität.</span>
+        <span style="font-size:12px;color:#aaa;display:block;margin-top:2px;">💡 Empfehlung: max. 10 Fragen pro Anfrage für beste Qualität.</span>
 
         <label class="ilias-filler-label" style="margin-top:8px;">Fragetypen:</label>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <label style="display:flex;align-items:center;gap:4px;font-size:11px;cursor:pointer;">
+          <label style="display:flex;align-items:center;gap:4px;font-size:13px;cursor:pointer;">
             <input type="checkbox" id="pool-typ-sc" checked style="cursor:pointer;"> Single Choice
           </label>
-          <label style="display:flex;align-items:center;gap:4px;font-size:11px;cursor:pointer;">
+          <label style="display:flex;align-items:center;gap:4px;font-size:13px;cursor:pointer;">
             <input type="checkbox" id="pool-typ-mc" style="cursor:pointer;"> Multiple Choice
           </label>
-          <label style="display:flex;align-items:center;gap:4px;font-size:11px;cursor:pointer;">
+          <label style="display:flex;align-items:center;gap:4px;font-size:13px;cursor:pointer;">
             <input type="checkbox" id="pool-typ-luecke" style="cursor:pointer;"> Lückentext
           </label>
-          <label style="display:flex;align-items:center;gap:4px;font-size:11px;cursor:pointer;">
+          <label style="display:flex;align-items:center;gap:4px;font-size:13px;cursor:pointer;">
             <input type="checkbox" id="pool-typ-freitext" style="cursor:pointer;"> Freitext
           </label>
-          <label style="display:flex;align-items:center;gap:4px;font-size:11px;cursor:pointer;">
+          <label style="display:flex;align-items:center;gap:4px;font-size:13px;cursor:pointer;">
             <input type="checkbox" id="pool-typ-zuordnung" style="cursor:pointer;"> Zuordnung
           </label>
         </div>
 
-        <label id="pool-kontext-row" style="display:none;align-items:center;gap:8px;margin-top:8px;cursor:pointer;font-size:11px;color:#aad;">
+        <label id="pool-kontext-row" style="display:none;align-items:center;gap:8px;margin-top:8px;cursor:pointer;font-size:13px;color:#ddd;">
           <input type="checkbox" id="pool-kontext" style="width:13px;height:13px;cursor:pointer;">
           <span id="pool-kontext-label">📚 Kurskontext nutzen</span>
         </label>
@@ -2199,8 +2201,8 @@ ${feedbacks}
         </div>
         <label class="ilias-filler-label" for="pool-datei-input">Datei (.docx, .txt oder .pdf):</label>
         <input type="file" id="pool-datei-input" accept=".docx,.txt,.md,.pdf"
-          style="width:100%;font-size:11px;color:#ccc;margin-bottom:6px;">
-        <div style="margin-top:6px;font-size:10px;color:#6ee7a0;background:#1a2a1a;border-left:2px solid #6ee7a0;padding:5px 8px;border-radius:3px;margin-bottom:8px;">
+          style="width:100%;font-size:13px;color:#ccc;margin-bottom:6px;">
+        <div style="margin-top:6px;font-size:12px;color:#4fd1b5;background:#1c2b29;border-left:2px solid #4fd1b5;padding:5px 8px;border-radius:3px;margin-bottom:8px;">
           💡 Fragen mit Nummerierung (1, 2, 3 …) oder Lösungszeile („Antwort: B“ / „Answer: B“) werden automatisch in Portionen zu je 30 übertragen und in einer QTI-Datei zusammengeführt. Sprache und vorhandene Fragentitel bleiben erhalten. Sonst: max. 30 Fragen pro Datei.
         </div>
         <label class="ilias-filler-label" for="pool-datei-prompt">
@@ -2217,7 +2219,7 @@ ${feedbacks}
 
       <!-- Ergebnis -->
       <div id="pool-ergebnis" style="display:none;margin-top:10px;">
-        <div id="pool-zusammenfassung" style="font-size:11px;color:#90c890;background:#1a2a1a;border-left:3px solid #6ee7a0;padding:8px 10px;border-radius:4px;margin-bottom:8px;line-height:1.6;"></div>
+        <div id="pool-zusammenfassung" style="font-size:13px;color:#4fd1b5;background:#1c2b29;border-left:3px solid #4fd1b5;padding:8px 10px;border-radius:4px;margin-bottom:8px;line-height:1.6;"></div>
         <button id="pool-btn-download" class="ilias-filler-btn ilias-filler-btn-primary" style="width:100%;">
           ⬇️ QTI-ZIP herunterladen
         </button>
@@ -2233,27 +2235,27 @@ ${feedbacks}
       <label class="ilias-filler-label">Startzeit (Zugang Anfang):</label>
       <div style="display:flex;gap:6px;margin-bottom:8px;">
         <input type="text" id="ilias-pruefung-datum" placeholder="TT.MM.JJJJ"
-          style="flex:1;padding:7px 8px;border:1px solid #555;border-radius:4px;background:#2e2e2e;color:#fff;font-size:13px;box-sizing:border-box;">
+          style="flex:1;min-width:0;padding:7px 8px;border:1px solid #555;border-radius:4px;background:#2e2e2e;color:#fff;font-size:14px;box-sizing:border-box;">
         <input type="text" id="ilias-pruefung-uhrzeit" placeholder="HH:MM"
-          style="width:80px;padding:7px 8px;border:1px solid #555;border-radius:4px;background:#2e2e2e;color:#fff;font-size:13px;box-sizing:border-box;">
+          style="width:72px;flex-shrink:0;padding:7px 8px;border:1px solid #555;border-radius:4px;background:#2e2e2e;color:#fff;font-size:14px;box-sizing:border-box;">
         <button id="ilias-btn-startzeit" title="Startzeit in ILIAS eintragen"
-          style="padding:0 10px;border:1px solid #555;border-radius:4px;background:#4a4a4a;color:#fff;font-size:13px;cursor:pointer;white-space:nowrap;">⏱ Setzen</button>
+          style="padding:0 10px;border:1px solid #555;border-radius:4px;background:#4a4a4a;color:#fff;font-size:14px;cursor:pointer;white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:5px;">⏱ Setzen</button>
       </div>
-      <div style="font-size:10px;color:#aaa;margin-bottom:10px;line-height:1.5;">
+      <div style="font-size:12px;color:#aaa;margin-bottom:10px;line-height:1.5;">
         Frühestens 30 Min. nach Schlüsselübergabe. Endzeit bitte manuell eintragen (NTA beachten).
       </div>
 
       <label class="ilias-filler-label" for="ilias-pruefung-minuten">Bearbeitungszeit (Minuten):</label>
       <input type="number" id="ilias-pruefung-minuten" value="60" min="5" max="360"
-        style="width:100%;padding:7px 8px;border:1px solid #555;border-radius:4px;background:#2e2e2e;color:#fff;font-size:13px;box-sizing:border-box;margin-bottom:8px;">
+        style="width:100%;padding:7px 8px;border:1px solid #555;border-radius:4px;background:#2e2e2e;color:#fff;font-size:14px;box-sizing:border-box;margin-bottom:8px;">
       <button id="ilias-btn-pruefungssetup" class="ilias-filler-btn ilias-filler-btn-primary">🎓 Prüfungseinstellungen setzen</button>
       <button id="ilias-btn-einleitungstext" class="ilias-filler-btn ilias-filler-btn-secondary" style="margin-top:6px;">📝 Einleitungstext einfügen</button>
-      <div style="font-size:10px;color:#aaa;margin-top:8px;line-height:1.5;">
+      <div style="font-size:12px;color:#aaa;margin-top:8px;line-height:1.5;">
         ⚠️ Pflicht danach: Startzeit + Testpasswort prüfen → Speichern.
       </div>
       <!-- Ergebnis-Bereich: erscheint nach Ausführung -->
       <div id="ilias-pruefung-result" style="display:none;margin-top:8px;">
-        <div id="ilias-pruefung-result-text" style="font-size:11px;color:#ccc;background:#2a2a2a;border:1px solid #555;border-radius:4px;padding:8px;max-height:300px;overflow-y:auto;white-space:pre-wrap;line-height:1.5;"></div>
+        <div id="ilias-pruefung-result-text" style="font-size:13px;color:#ccc;background:#2a2a2a;border:1px solid #555;border-radius:4px;padding:8px;max-height:300px;overflow-y:auto;white-space:pre-wrap;line-height:1.5;"></div>
         <button id="ilias-btn-zurueck" class="ilias-filler-btn ilias-filler-btn-secondary" style="margin-top:6px;">↩ Ergebnis schließen</button>
       </div>
     </div>
@@ -2270,9 +2272,9 @@ ${feedbacks}
 
       <!-- Einstellungstabelle: erscheint nach Auslesen -->
       <div id="ilias-audit-result" style="display:none;margin-top:10px;">
-        <table id="ilias-audit-table" style="width:100%;border-collapse:collapse;font-size:11px;color:#ccc;">
+        <table id="ilias-audit-table" style="width:100%;border-collapse:collapse;font-size:13px;color:#ccc;">
           <thead>
-            <tr style="color:#aaa;text-transform:uppercase;font-size:10px;letter-spacing:0.04em;border-bottom:1px solid #555;">
+            <tr style="color:#aaa;text-transform:uppercase;font-size:12px;letter-spacing:0.04em;border-bottom:1px solid #555;">
               <th style="text-align:left;padding:4px 6px;width:45%;">Einstellung</th>
               <th style="text-align:left;padding:4px 6px;width:35%;">Wert</th>
               <th style="text-align:center;padding:4px 6px;width:20%;">Status</th>
@@ -2283,27 +2285,27 @@ ${feedbacks}
 
         <!-- Offene Punkte: nur wenn vorhanden -->
         <div id="ilias-audit-offen" style="display:none;margin-top:10px;">
-          <div style="font-size:10px;color:#aaa;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px;">⚠️ Offene Punkte</div>
-          <div id="ilias-audit-offen-text" style="font-size:11px;color:#f09090;background:#2a2020;border:1px solid #664444;border-radius:4px;padding:8px;white-space:pre-wrap;line-height:1.6;"></div>
+          <div style="font-size:12px;color:#aaa;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px;">⚠️ Offene Punkte</div>
+          <div id="ilias-audit-offen-text" style="font-size:13px;color:#ff8f7a;background:#2a2020;border:1px solid #664444;border-radius:4px;padding:8px;white-space:pre-wrap;line-height:1.6;"></div>
         </div>
 
         <!-- KI-Dialog: nur für Kurs und Buchungspool -->
         ${['kurs', 'buchungspool'].includes(objectType) ? `
         <div id="ilias-audit-dialog" style="margin-top:12px;border-top:1px solid #444;padding-top:10px;">
-          <div style="font-size:10px;color:#aaa;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px;">💬 Einstellungen per KI ändern</div>
-          <textarea id="ilias-dialog-prompt" style="width:100%;min-height:60px;padding:8px;border:1px solid #555;border-radius:4px;background:#2e2e2e;color:#fff;font-size:12px;font-family:inherit;resize:vertical;box-sizing:border-box;" placeholder="z.B. &quot;Setze den Kurs online und begrenzte Mitgliederzahl auf 25&quot;"></textarea>
+          <div style="font-size:12px;color:#aaa;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px;">💬 Einstellungen per KI ändern</div>
+          <textarea id="ilias-dialog-prompt" style="width:100%;min-height:60px;padding:8px;border:1px solid #555;border-radius:4px;background:#2e2e2e;color:#fff;font-size:13px;font-family:inherit;resize:vertical;box-sizing:border-box;" placeholder="z.B. &quot;Setze den Kurs online und begrenzte Mitgliederzahl auf 25&quot;"></textarea>
           <button id="ilias-btn-dialog" class="ilias-filler-btn ilias-filler-btn-primary" style="margin-top:6px;">💬 Ausführen</button>
-          <div id="ilias-dialog-result" style="display:none;margin-top:8px;font-size:11px;color:#ccc;background:#2a2a2a;border:1px solid #555;border-radius:4px;padding:8px;white-space:pre-wrap;line-height:1.6;"></div>
+          <div id="ilias-dialog-result" style="display:none;margin-top:8px;font-size:13px;color:#ccc;background:#2a2a2a;border:1px solid #555;border-radius:4px;padding:8px;white-space:pre-wrap;line-height:1.6;"></div>
         </div>` : ''}
 
         <!-- E-Mail: erst nach Klick sichtbar -->
         <button id="ilias-btn-show-email" class="ilias-filler-btn ilias-filler-btn-secondary" style="margin-top:10px;${objectType === 'pruefungssetup' ? '' : 'display:none;'}">✉️ E-Mail-Abschnitt anzeigen</button>
         <div id="ilias-audit-email-wrap" style="display:none;margin-top:8px;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-            <div style="font-size:10px;color:#aaa;text-transform:uppercase;letter-spacing:0.04em;">E-Mail-Abschnitt (Manageapp)</div>
-            <button id="ilias-btn-copy-email" style="background:none;border:none;color:#aaa;font-size:11px;cursor:pointer;padding:0;">📋 kopieren</button>
+            <div style="font-size:12px;color:#aaa;text-transform:uppercase;letter-spacing:0.04em;">E-Mail-Abschnitt (Manageapp)</div>
+            <button id="ilias-btn-copy-email" style="background:none;border:none;color:#aaa;font-size:13px;cursor:pointer;padding:0;">📋 kopieren</button>
           </div>
-          <div id="ilias-audit-email" style="font-size:11px;color:#ccc;background:#2a2a2a;border:1px solid #555;border-radius:4px;padding:8px;max-height:220px;overflow-y:auto;white-space:pre-wrap;line-height:1.6;font-family:monospace;"></div>
+          <div id="ilias-audit-email" data-cf-roh style="font-size:13px;color:#ccc;background:#2a2a2a;border:1px solid #555;border-radius:4px;padding:8px;max-height:220px;overflow-y:auto;white-space:pre-wrap;line-height:1.6;font-family:monospace;"></div>
         </div>
       </div>
     </div>
@@ -2324,56 +2326,58 @@ ${feedbacks}
         text-align: center;
         cursor: pointer;
         color: #aaa;
-        font-size: 12px;
+        font-size: 13px;
         margin-bottom: 8px;
         transition: border-color 0.2s, color 0.2s;
       ">
         <div style="font-size:24px;margin-bottom:6px;">📂</div>
         <div>Klicken zum Auswählen</div>
-        <div style="font-size:10px;margin-top:4px;color:#aaa;">.txt · .md · .html · .docx</div>
+        <div style="font-size:12px;margin-top:4px;color:#aaa;">.txt · .md · .html · .docx</div>
       </div>
-      <div id="ilias-file-name" style="font-size:11px;color:#aaa;margin-bottom:8px;text-align:center;min-height:16px;"></div>
+      <div id="ilias-file-name" style="font-size:13px;color:#aaa;margin-bottom:8px;text-align:center;min-height:16px;"></div>
       <button id="ilias-btn-insert-file" class="ilias-filler-btn ilias-filler-btn-secondary" disabled
         style="opacity:0.5;">📄 Datei einfügen</button>
     </div>
 
   </div>
 
-  <div id="ilias-filler-status" class="ilias-filler-status info">
-    Bereit. Objekttyp: ${typeLabel}
-  </div>
+  <div id="ilias-filler-status" class="ilias-filler-status info">Bereit. Objekttyp: ${typeLabel}</div>
 </div>`;
   }
 
   // ---- Panel CSS ----
   function getPanelCSS() {
     return `
-/* ILIAS Content Filler Panel — Warm Dark Mode */
+/* ILIAS Content Filler Panel — dunkler Grundton mit Farben der Uni Köln (#005176, #009dcc, #ea564f) */
 
 #ilias-filler-toggle {
   position: fixed;
   bottom: 24px;
   right: 24px;
   z-index: 99998;
-  width: 48px;
-  height: 48px;
+  width: 54px;
+  height: 54px;
   border-radius: 50%;
   border: none;
-  background: #4a4a4a;
+  background: #005176;
   color: #ffffff;
-  font-size: 20px;
+  font-size: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
   cursor: pointer;
   box-shadow: 0 3px 12px rgba(0,0,0,0.4);
   transition: background 0.2s;
 }
-#ilias-filler-toggle:hover { background: #5a5a5a; }
+#ilias-filler-toggle:hover { background: #00669a; }
 
 #ilias-filler-panel {
   position: fixed;
   top: 80px;
   right: 16px;
   z-index: 99999;
-  width: 340px;
+  width: 370px;
   min-width: 280px;
   max-width: 600px;
   min-height: 200px;
@@ -2384,8 +2388,8 @@ ${feedbacks}
   box-shadow: 0 6px 24px rgba(0,0,0,0.5);
   display: none;
   flex-direction: column;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
-  font-size: 13px;
+  font-family: 'Albert Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+  font-size: 14px;
   color: #ffffff;
   overflow: hidden;
   resize: both;
@@ -2397,20 +2401,21 @@ ${feedbacks}
   align-items: center;
   justify-content: space-between;
   padding: 10px 14px;
-  background: #2e2e2e;
-  border-bottom: 1px solid #555;
+  background: #005176;
+  border-bottom: 1px solid #005176;
   border-radius: 7px 7px 0 0;
   flex-shrink: 0;
   cursor: grab;
 }
 #ilias-filler-header:active { cursor: grabbing; }
-.ilias-filler-title { font-weight: 600; font-size: 13px; color: #ffffff; }
+.ilias-filler-title { font-weight: 600; font-size: 15px; color: #ffffff; display: flex; align-items: center; gap: 7px; }
 #ilias-filler-close {
   background: none;
   border: none;
-  color: #aaa;
+  color: #cfe9f5;
   cursor: pointer;
   font-size: 16px;
+  display: flex;
   padding: 0;
   line-height: 1;
   transition: color 0.15s;
@@ -2429,15 +2434,22 @@ ${feedbacks}
   border: none;
   background: none;
   cursor: pointer;
-  font-size: 12px;
+  font-size: 13px;
   color: #aaa;
   border-bottom: 2px solid transparent;
   transition: all 0.15s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
 }
+.ilias-filler-tab .cf-ic { font-size: 18px; transition: color 0.15s; }
+.ilias-filler-tab:hover .cf-ic { color: #7fd0ea; }
+.ilias-filler-tab.active .cf-ic { color: #009dcc; }
 .ilias-filler-tab:hover { background: #3a3a3a; color: #fff; }
 .ilias-filler-tab.active {
   color: #ffffff;
-  border-bottom-color: #aaaaaa;
+  border-bottom-color: #009dcc;
   font-weight: 600;
   background: #3a3a3a;
 }
@@ -2458,7 +2470,7 @@ ${feedbacks}
 
 .ilias-filler-label {
   display: block;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: #bbb;
   margin-bottom: 4px;
@@ -2474,7 +2486,7 @@ ${feedbacks}
   color: #fff;
   padding: 4px 10px;
   border-radius: 10px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   margin-left: 4px;
   text-transform: none;
@@ -2488,7 +2500,7 @@ ${feedbacks}
   padding: 8px;
   border: 1px solid #555;
   border-radius: 4px;
-  font-size: 12px;
+  font-size: 13px;
   font-family: inherit;
   resize: vertical;
   box-sizing: border-box;
@@ -2499,7 +2511,7 @@ ${feedbacks}
 }
 .ilias-filler-textarea:focus {
   outline: none;
-  border-color: #aaa;
+  border-color: #009dcc;
   background: #272727;
 }
 .ilias-filler-textarea::placeholder { color: #999; }
@@ -2508,7 +2520,7 @@ ${feedbacks}
   display: block;
   width: 100%;
   margin-bottom: 8px;
-  font-size: 12px;
+  font-size: 13px;
   color: #ccc;
 }
 
@@ -2519,26 +2531,27 @@ ${feedbacks}
   border: none;
   border-radius: 4px;
   cursor: pointer;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   transition: background 0.15s;
   margin-top: 4px;
 }
 .ilias-filler-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 .ilias-filler-btn-primary {
-  background: #5a5a5a;
+  background: #005176;
   color: #ffffff;
 }
-.ilias-filler-btn-primary:hover:not(:disabled) { background: #6a6a6a; }
+.ilias-filler-btn-primary:hover:not(:disabled) { background: #00669a; }
 .ilias-filler-btn-secondary {
   background: #4a4a4a;
-  color: #dddddd;
+  color: #ffffff;
+  box-shadow: inset 0 0 0 1px #009dcc;
 }
 .ilias-filler-btn-secondary:hover:not(:disabled) { background: #5a5a5a; }
 
 #ilias-filler-status {
   padding: 8px 14px;
-  font-size: 12px;
+  font-size: 13px;
   border-top: 1px solid #555;
   min-height: 32px;
   flex-shrink: 0;
@@ -2548,8 +2561,9 @@ ${feedbacks}
   color: #ccc;
   background: #2e2e2e;
 }
-.ilias-filler-status.success { color: #90c890; background: #2a332a; }
-.ilias-filler-status.error   { color: #f09090; background: #332a2a; }
+.ilias-filler-status.success { color: #4fd1b5; background: #243230; }
+.ilias-filler-status.error   { color: #ff8f7a; background: #3a2a28; }
+.ilias-filler-status.warn    { color: #f4e66a; background: #33321f; }
 .ilias-filler-status.info    { color: #ccc;    background: #2e2e2e; }
 
 .ilias-filler-hint {
@@ -2557,11 +2571,23 @@ ${feedbacks}
   border-left: 3px solid #888;
   border-radius: 3px;
   padding: 7px 10px;
-  font-size: 12px;
+  font-size: 13px;
   color: #bbb;
   margin-bottom: 8px;
   line-height: 1.6;
 }
+
+/* Schrift überall übernehmen (Knöpfe/Felder erben sie sonst nicht) */
+#ilias-filler-panel button, #ilias-filler-panel input,
+#ilias-filler-panel select, #ilias-filler-panel textarea { font-family: inherit; }
+
+/* Icons (content/icons.js) */
+.cf-ic { width: 1em; height: 1em; vertical-align: -0.125em; flex-shrink: 0; }
+.ilias-filler-btn { display: flex; align-items: center; justify-content: center; gap: 7px; }
+.cf-ic.ok     { color: #4fd1b5; }
+.cf-ic.warn   { color: #f4e66a; }
+.cf-ic.err    { color: #ff8f7a; }
+.cf-ic.run, .cf-ic.akzent { color: #009dcc; }
 `;
   }
 

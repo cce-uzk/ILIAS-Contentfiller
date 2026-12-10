@@ -30,6 +30,7 @@
         "content/fillers/aufgabe.js",
         "content/fillers/pruefungssetup.js",
         "content/fillers/pruefungsaudit.js",
+        "content/icons.js",
         "content/injector.js"
       ],
       "run_at": "document_idle"

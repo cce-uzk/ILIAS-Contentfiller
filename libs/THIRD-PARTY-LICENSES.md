@@ -9,6 +9,11 @@ Im Ordner `libs/` liegen zusätzlich folgende Fremd-Bibliotheken, unverändert u
 | `mammoth.min.js` | mammoth.js | – | BSD-2-Clause | https://github.com/mwilliamson/mammoth.js |
 | `jszip.min.js` | JSZip (enthält pako) | 3.10.1 | MIT (wahlweise GPLv3; hier genutzt: MIT) | https://github.com/Stuk/jszip |
 | `pdf.min.mjs`, `pdf.worker.min.mjs` | PDF.js | 5.7.284 | Apache License 2.0 | https://github.com/mozilla/pdf.js |
+| `content/icons.js` (Auszug, als SVG eingebettet) | Bootstrap Icons | 1.11.3 | MIT | https://icons.getbootstrap.com |
+| `content/icons.js` (Fragenpool-Icon `icon_qpl`) | ILIAS | – | GPL v3 | https://github.com/ILIAS-eLearning/ILIAS |
+
+Die Schrift *Albert Sans* wird nicht mitgeliefert, sondern aus dem ILIAS-Skin übernommen
+(ist sie nicht vorhanden, greift die Systemschrift).
 
 ---
 
@@ -89,3 +94,39 @@ limitations under the License.
 ```
 
 Der vollständige Lizenztext liegt in [`LICENSE-pdfjs-Apache-2.0.txt`](LICENSE-pdfjs-Apache-2.0.txt).
+
+---
+
+## Bootstrap Icons — MIT
+
+```
+The MIT License (MIT)
+
+Copyright (c) 2019-2024 The Bootstrap Authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+```
+
+---
+
+## ILIAS Fragenpool-Icon — GPL v3
+
+Das Fragenpool-Icon (`icon_qpl`) stammt aus ILIAS (© ILIAS open source e-Learning e.V.)
+und steht wie ILIAS unter der GNU General Public License v3 — derselben Lizenz wie dieses Plugin
+(Text siehe `LICENSE` im Hauptordner).

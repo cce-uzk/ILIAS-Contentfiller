@@ -123,6 +123,7 @@ ilias-content-filler/
 │   ├── detector.js            ILIAS-Objekttyp-Erkennung
 │   ├── injector.js            Panel-UI, Event-Handler, State-Persistenz
 │   ├── textextraktion.js      Word-/PDF-Text auslesen (Panel und Popup)
+│   ├── icons.js               Icons (Bootstrap Icons, ILIAS) für das Panel
 │   └── fillers/
 │       ├── lernmodul.js
 │       ├── kursseite.js
