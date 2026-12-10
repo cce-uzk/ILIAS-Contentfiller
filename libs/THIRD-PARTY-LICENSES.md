@@ -1,6 +1,6 @@
 # Lizenzen der mitgelieferten Bibliotheken
 
-Der ILIAS Content Filler selbst steht unter der MIT-Lizenz (siehe `LICENSE` im Hauptordner).
+Der ILIAS Content Filler selbst steht unter der GNU General Public License v3.0 (siehe `LICENSE` im Hauptordner).
 Im Ordner `libs/` liegen zusätzlich folgende Fremd-Bibliotheken, unverändert und lokal gebündelt
 (ILIAS blockiert das Nachladen per CDN). Für sie gelten ihre eigenen Lizenzen:
 

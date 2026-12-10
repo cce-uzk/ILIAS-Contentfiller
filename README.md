@@ -155,7 +155,11 @@ Dieses Plugin entstand im Rahmen der Arbeit des **Competence Centers E-Learning 
 
 ## Lizenz
 
-MIT License — siehe `LICENSE`
+GNU General Public License v3.0 — siehe `LICENSE`
+
+Copyright (C) 2025 Competence Center E-Learning, Universität zu Köln
+
+Dieses Programm ist freie Software: Sie können es unter den Bedingungen der GNU General Public License, Version 3, wie von der Free Software Foundation veröffentlicht, weitergeben und/oder verändern. Die Veröffentlichung erfolgt in der Hoffnung, dass es nützlich ist, aber **ohne jede Gewährleistung** — sogar ohne die implizite Gewährleistung der Marktfähigkeit oder der Eignung für einen bestimmten Zweck. Details stehen in der GNU General Public License.
 
 Mitgelieferte Fremd-Bibliotheken (mammoth.js: BSD-2-Clause, JSZip: MIT, PDF.js: Apache 2.0) stehen unter ihren eigenen Lizenzen — siehe [`libs/THIRD-PARTY-LICENSES.md`](libs/THIRD-PARTY-LICENSES.md).
 
