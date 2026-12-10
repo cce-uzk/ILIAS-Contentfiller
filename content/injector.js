@@ -587,7 +587,7 @@
       const tr = document.createElement('tr');
       tr.style.borderBottom = '1px solid #3a3a3a';
       const statusIcon  = row.ok === true  ? '✔️' : row.ok === false ? '✖️' : '⚠️';
-      const statusColor = row.ok === true  ? '#90c890' : row.ok === false ? '#e08080' : '#e0c060';
+      const statusColor = row.ok === true  ? '#90c890' : row.ok === false ? '#f09090' : '#e0c060';
       if (row.ok === false) tr.style.background = '#2a2020';
       else if (row.ok === 'warn') tr.style.background = '#2a2a1a';
       tr.innerHTML =
@@ -1146,7 +1146,7 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
       if (modus === 'ki') {
         // KI-Modus
         const thema   = document.getElementById('pool-thema')?.value.trim() || '';
-        const anzahl  = parseInt(document.getElementById('pool-anzahl')?.value || '5');
+        const anzahl  = parseInt(document.getElementById('pool-anzahl')?.value ?? '', 10); // leeres Feld → NaN → Hinweis
         const mitSC   = document.getElementById('pool-typ-sc')?.checked;
         const mitMC   = document.getElementById('pool-typ-mc')?.checked;
         const mitLuecke = document.getElementById('pool-typ-luecke')?.checked;
@@ -1156,6 +1156,8 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
 
         if (!thema) { ILIASFillerPanel.setStatus('⚠️ Bitte ein Thema eingeben.'); btn.disabled = false; btn.textContent = '✨ Fragen generieren & QTI erstellen'; return; }
         if (!mitSC && !mitMC && !mitLuecke && !mitFreitext && !mitZuordnung) { ILIASFillerPanel.setStatus('⚠️ Bitte mindestens einen Fragetyp auswählen.'); btn.disabled = false; btn.textContent = '✨ Fragen generieren & QTI erstellen'; return; }
+        if (anzahl > 10) { ILIASFillerPanel.setStatus('⚠️ Bitte maximal 10 Fragen pro Durchgang.'); btn.disabled = false; btn.textContent = '✨ Fragen generieren & QTI erstellen'; return; }
+        if (!(anzahl >= 1)) { ILIASFillerPanel.setStatus('⚠️ Bitte eine Anzahl zwischen 1 und 10 eingeben.'); btn.disabled = false; btn.textContent = '✨ Fragen generieren & QTI erstellen'; return; }
 
         const typen = [];
         if (mitSC) typen.push('Single Choice');
@@ -1323,7 +1325,7 @@ ${dateiPromptHinweis ? 'ZUSÄTZLICHE HINWEISE:\n' + dateiPromptHinweis + '\n\n' 
         `✅ <strong>${anzahlFragen} Fragen</strong> generiert<br>` +
         `📊 ${typenStat}<br>` +
         `📦 QTI-ZIP bereit zum Download<br>` +
-        `<span style="font-size:10px;color:#777;">→ In ILIAS: Fragenpool → Importieren → ZIP auswählen</span>`;
+        `<span style="font-size:10px;color:#aaa;">→ In ILIAS: Fragenpool → Importieren → ZIP auswählen</span>`;
       ergebnisDiv.style.display = 'block';
       ILIASFillerPanel.setStatus(abweichung
         ? abweichungText
@@ -1358,7 +1360,7 @@ ${dateiPromptHinweis ? 'ZUSÄTZLICHE HINWEISE:\n' + dateiPromptHinweis + '\n\n' 
     const bloecke = bereinigt.split(/\n\s*\n/).map(b => b.trim()).filter(b => b.length > 10);
 
     const items = [];
-    let scCount = 0, mcCount = 0, lueckeCount = 0, freitextCount = 0, matchingCount = 0;
+    let scCount = 0, mcCount = 0, lueckeCount = 0, freitextCount = 0, matchingCount = 0, wfCount = 0;
 
     for (const block of bloecke) {
       const item = parseGiftBlock(block, items.length);
@@ -1369,6 +1371,7 @@ ${dateiPromptHinweis ? 'ZUSÄTZLICHE HINWEISE:\n' + dateiPromptHinweis + '\n\n' 
         else if (item.typ === 'LUECKE') lueckeCount++;
         else if (item.typ === 'FREITEXT') freitextCount++;
         else if (item.typ === 'ZUORDNUNG') matchingCount++;
+        else if (item.typ === 'WAHRFALSCH') wfCount++;
       }
     }
 
@@ -1383,6 +1386,7 @@ ${items.map(i => i.xml).join('\n')}
     if (lueckeCount > 0) typenTeile.push(`${lueckeCount}× Lückentext`);
     if (freitextCount > 0) typenTeile.push(`${freitextCount}× Freitext`);
     if (matchingCount > 0) typenTeile.push(`${matchingCount}× Zuordnung`);
+    if (wfCount > 0) typenTeile.push(`${wfCount}× Wahr/Falsch`);
     const typenStat = typenTeile.join(', ');
 
     return { qtiXml, anzahlFragen: items.length, typenStat,
@@ -1691,7 +1695,9 @@ ${feedbacks}
       { text: 'Wahr', korrekt: korrektWahr },
       { text: 'Falsch', korrekt: !korrektWahr }
     ];
-    return buildSCItem(frageText, antworten, titel, idx);
+    const item = buildSCItem(frageText, antworten, titel, idx);
+    item.typ = 'WAHRFALSCH'; // nur für die Statistik — in ILIAS bleibt es eine SC-Frage
+    return item;
   }
 
   function parseLueckeQTI(ohneKommentar, titel, idx) {
@@ -2067,7 +2073,7 @@ ${feedbacks}
 
       <div style="display:flex;gap:6px;margin-top:6px;">
         <div style="flex:1;">
-          <label class="ilias-filler-label" for="ilias-lm-zielgruppe">Zielgruppe <span style="font-weight:400;color:#777;">(optional)</span></label>
+          <label class="ilias-filler-label" for="ilias-lm-zielgruppe">Zielgruppe <span style="font-weight:400;color:#aaa;">(optional)</span></label>
           <input type="text" id="ilias-lm-zielgruppe" class="ilias-filler-textarea"
             style="min-height:unset;padding:7px 8px;resize:none;"
             placeholder="z.B. Erstsemester">
@@ -2099,7 +2105,7 @@ ${feedbacks}
         <label class="ilias-filler-label" style="margin:0;white-space:nowrap;" for="ilias-ki-woerter">Wörter:</label>
         <input type="number" id="ilias-ki-woerter" value="300" min="100" max="1000" step="50"
           style="width:70px;padding:5px 8px;border:1px solid #555;border-radius:4px;background:#2e2e2e;color:#fff;font-size:12px;">
-        <span style="font-size:11px;color:#777;">ca. Umfang des generierten Textes</span>
+        <span style="font-size:11px;color:#aaa;">ca. Umfang des generierten Textes</span>
       </div>
       `}
 
@@ -2154,12 +2160,12 @@ ${feedbacks}
 
         <div style="display:flex;gap:6px;margin-top:6px;align-items:flex-end;">
           <div style="flex:1;">
-            <label class="ilias-filler-label" for="pool-anzahl">Anzahl <span style="color:#777;font-weight:400;">(max. 10)</span></label>
+            <label class="ilias-filler-label" for="pool-anzahl">Anzahl <span style="color:#aaa;font-weight:400;">(max. 10)</span></label>
             <input type="number" id="pool-anzahl" value="5" min="1" max="10"
               style="width:100%;padding:6px 8px;border:1px solid #555;border-radius:4px;background:#2e2e2e;color:#fff;font-size:12px;box-sizing:border-box;">
           </div>
         </div>
-        <span style="font-size:10px;color:#666;display:block;margin-top:2px;">💡 Empfehlung: max. 10 Fragen pro Anfrage für beste Qualität.</span>
+        <span style="font-size:10px;color:#aaa;display:block;margin-top:2px;">💡 Empfehlung: max. 10 Fragen pro Anfrage für beste Qualität.</span>
 
         <label class="ilias-filler-label" style="margin-top:8px;">Fragetypen:</label>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -2198,7 +2204,7 @@ ${feedbacks}
           💡 Fragen mit Nummerierung (1, 2, 3 …) oder Lösungszeile („Antwort: B“ / „Answer: B“) werden automatisch in Portionen zu je 30 übertragen und in einer QTI-Datei zusammengeführt. Sprache und vorhandene Fragentitel bleiben erhalten. Sonst: max. 30 Fragen pro Datei.
         </div>
         <label class="ilias-filler-label" for="pool-datei-prompt">
-          Interpretationshinweise für die KI <span style="font-weight:400;color:#777;">(optional)</span>
+          Interpretationshinweise für die KI <span style="font-weight:400;color:#aaa;">(optional)</span>
         </label>
         <textarea id="pool-datei-prompt" class="ilias-filler-textarea" style="min-height:55px;"
           placeholder="z.B. &quot;Ergänze bei Wahr/Falsch-Fragen automatisch das Gegenteil.&quot; oder &quot;Behandle die Fragen als Lückentext.&quot; oder &quot;Behandle offene Fragen als Freitextfragen.&quot;"></textarea>
@@ -2278,7 +2284,7 @@ ${feedbacks}
         <!-- Offene Punkte: nur wenn vorhanden -->
         <div id="ilias-audit-offen" style="display:none;margin-top:10px;">
           <div style="font-size:10px;color:#aaa;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px;">⚠️ Offene Punkte</div>
-          <div id="ilias-audit-offen-text" style="font-size:11px;color:#e08080;background:#2a2020;border:1px solid #664444;border-radius:4px;padding:8px;white-space:pre-wrap;line-height:1.6;"></div>
+          <div id="ilias-audit-offen-text" style="font-size:11px;color:#f09090;background:#2a2020;border:1px solid #664444;border-radius:4px;padding:8px;white-space:pre-wrap;line-height:1.6;"></div>
         </div>
 
         <!-- KI-Dialog: nur für Kurs und Buchungspool -->
@@ -2324,7 +2330,7 @@ ${feedbacks}
       ">
         <div style="font-size:24px;margin-bottom:6px;">📂</div>
         <div>Klicken zum Auswählen</div>
-        <div style="font-size:10px;margin-top:4px;color:#666;">.txt · .md · .html · .docx</div>
+        <div style="font-size:10px;margin-top:4px;color:#aaa;">.txt · .md · .html · .docx</div>
       </div>
       <div id="ilias-file-name" style="font-size:11px;color:#aaa;margin-bottom:8px;text-align:center;min-height:16px;"></div>
       <button id="ilias-btn-insert-file" class="ilias-filler-btn ilias-filler-btn-secondary" disabled
@@ -2496,7 +2502,7 @@ ${feedbacks}
   border-color: #aaa;
   background: #272727;
 }
-.ilias-filler-textarea::placeholder { color: #777; }
+.ilias-filler-textarea::placeholder { color: #999; }
 
 .ilias-filler-file-input {
   display: block;
@@ -2543,7 +2549,7 @@ ${feedbacks}
   background: #2e2e2e;
 }
 .ilias-filler-status.success { color: #90c890; background: #2a332a; }
-.ilias-filler-status.error   { color: #e08080; background: #332a2a; }
+.ilias-filler-status.error   { color: #f09090; background: #332a2a; }
 .ilias-filler-status.info    { color: #ccc;    background: #2e2e2e; }
 
 .ilias-filler-hint {

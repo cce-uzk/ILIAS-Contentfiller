@@ -32,7 +32,7 @@ Das Plugin erkennt automatisch den vorliegenden ILIAS-Objekttyp und bietet drei 
 | Lernmodule | ✅ Strukturiertes Formular mit Seitentypen, Lernziel, Zielgruppe |
 | Kursseiten | ✅ Freier Prompt mit Wortanzahl-Steuerung — Einfügen direkt aus Word/Textdokumenten |
 | Wikis | ✅ Freier Prompt mit Wortanzahl-Steuerung — Einfügen direkt aus Word/Textdokumenten |
-| Tests & Fragen | ✅ SC/MC, Lückentext und Zuordnungsaufgaben mit automatischer Antwort-Eintragung |
+| Tests & Fragen | ✅ Single und Multiple Choice direkt im Frageneditor (inkl. Antworten und Punkten) — Lückentext, Freitext, Zuordnung und Wahr/Falsch über den Pool-Tab als QTI-Datei |
 | Aufgaben (Übungsmodul) | ✅ |
 | Prüfungseinstellungen | ✅ ~30 Parameter für summative E-Klausuren — Ausgabe eines Audits zur QS der Einstellungen |
 
