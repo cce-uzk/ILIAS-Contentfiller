@@ -54,6 +54,7 @@ Erstelle mehrere Prüfungsfragen auf einmal und exportiere sie direkt als QTI-ZI
 
 - **KI-Modus:** Thema eingeben, Anzahl (max. 10) und Fragetypen wählen (SC, MC, Lückentext, Freitext, Zuordnung) — optional mit Kurskontext als Grundlage
 - **Datei-Modus:** Bereits formulierte Fragen aus Word oder Text 1:1 ins GIFT/QTI-Format übersetzen — kein Fragenlimit
+- **Fragenraster (Excel/CSV):** Tabellen als .xlsx oder .csv werden **ohne KI** Zeile für Zeile übernommen — Titel, Fragetyp (SC, MC, Zuordnung, Lückentext), Frage, Antworten, Punkte sowie optional Instruktion, Autor*in und Beschreibung. Die richtige Antwort ist mit „x“ in der Zelle davor markiert, Zuordnungen haben die Form „Begriff [passt zu] Definition“, Auswahllücken „Text: richtiger Wert“. Zeilen, die nicht eindeutig sind, werden nicht geraten, sondern mit Grund gemeldet. Tabellen bitte nicht als PDF hochladen — dort werden die Zellen zerrissen.
 - Download als QTI-ZIP → direkt in ILIAS-Fragenpool importierbar — kein Zwischentool nötig
 
 ### 📚 Kurskontext
@@ -123,6 +124,7 @@ ilias-content-filler/
 │   ├── detector.js            ILIAS-Objekttyp-Erkennung
 │   ├── injector.js            Panel-UI, Event-Handler, State-Persistenz
 │   ├── textextraktion.js      Word-/PDF-Text auslesen (Panel und Popup)
+│   ├── tabellenimport.js      Fragenraster aus Excel/CSV einlesen (ohne KI)
 │   ├── icons.js               Icons (Bootstrap Icons, ILIAS) für das Panel
 │   └── fillers/
 │       ├── lernmodul.js
