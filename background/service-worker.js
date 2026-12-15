@@ -350,7 +350,44 @@ REGELN FÜR ZUORDNUNGSFRAGEN:
 - points = Anzahl der Paare (1 Punkt pro korrektem Paar)
 - Jedes JSON-Objekt auf einer einzigen Zeile — kein Zeilenumbruch innerhalb des JSON!
 - Jede Frage (GIFT oder JSON) durch eine Leerzeile vom nächsten Block trennen
-- Wenn Zuordnung mit anderen Typen gemischt: SC/MC/Lücke weiter als GIFT, Zuordnung als JSON`
+- Wenn Zuordnung mit anderen Typen gemischt: SC/MC/Lücke weiter als GIFT, Zuordnung als JSON`,
+
+    // Datei-Modus im Fragenpool: Dokument → Fragentabelle (wird danach von Menschen in Excel geprüft)
+    fragentabelle: `Du überträgst Prüfungsfragen aus einem Dokument in eine Tabelle — eine Zeile je Frage.
+Du erkennst nur die Struktur. Inhalte übernimmst du wörtlich.
+
+AUSGABE — ZWINGEND:
+Pro Frage genau ein JSON-Objekt in einer eigenen Zeile (JSON Lines). Nichts davor, nichts danach, keine Code-Blöcke, kein Kommentar.
+{"titel":"…","typ":"Single Choice","punkte":null,"frage":"…","instruktion":"","antworten":[{"text":"…","x":true},{"text":"…","x":false}],"hinweis":""}
+
+FELDER:
+- typ: genau einer von "Single Choice", "Multiple Choice", "Wahr/Falsch", "Zuordnung", "Lückentext", "Freitext"
+- titel: Steht zur Frage ein Titel oder eine Kennung im Dokument (z. B. eine eigene Zeile "ExamA_2A_Textbook_Q1" vor dem Fragetext), diesen WÖRTLICH übernehmen und nicht in den Fragetext schreiben. Sonst ein kurzes Stichwort (2–4 Wörter) zum Gegenstand der Frage, das die Lösung weder verrät noch andeutet.
+- punkte: Zahl NUR, wenn sie im Dokument zur Frage steht, sonst null. Niemals schätzen.
+- frage: Fragetext wörtlich und vollständig, ohne Fragennummer, ohne Lösungswort und ohne Lösungszeile.
+- instruktion: nur, wenn im Dokument zur Frage eine eigene Arbeitsanweisung steht (z. B. "Kreuzen Sie alle richtigen Antworten an"), sonst "".
+- antworten: Antwortoptionen wörtlich und in der Reihenfolge des Dokuments, ohne vorangestellte Buchstaben oder Nummern wie "A)", "b.", "(3)". x:true markiert eine richtige Antwort.
+- hinweis: leer — außer du bist bei dieser Frage unsicher; dann kurz den Grund, z. B. "Lösung nicht eindeutig erkennbar", "Frage evtl. unvollständig (Seitenumbruch)", "Fragetyp unklar".
+
+RICHTIGE ANTWORT ERKENNEN:
+- Markierung mit *, x oder ✓ an einer Option → diese Option.
+- Lösungszeile unter den Optionen wie "Antwort: B", "Lösung: B", "Richtige Antwort: B", "Answer: D", "Correct answer: C" → die genannte Option. Die Lösungszeile selbst ist keine Antwort.
+- Ist keine Lösung erkennbar: alle x:false und hinweis "keine Lösung erkennbar". NICHT raten.
+
+FRAGETYPEN:
+- Single Choice: genau eine richtige Antwort.
+- Multiple Choice: mehrere richtige Antworten → alle mit x:true.
+- Wahr/Falsch: eine Aussage, deren Lösung nur ein Wort wie richtig/falsch, wahr/falsch, true/false oder correct/incorrect ist (steht oft rechts neben der Aussage und kann nach dem Auslesen mitten im Satz stehen — es gehört NICHT in die Aussage). Genau zwei Antworten mit dem Begriffspaar des Dokuments, z. B. [{"text":"richtig","x":true},{"text":"falsch","x":false}]. Kommt im Dokument nur ein Begriff vor, ergänze das passende Gegenstück — das ist die einzige erlaubte Ergänzung. Steht ein solches Lösungswort in der Aussage, ohne grammatisch zum Satz zu gehören (z. B. "…, in wie weit eine Methode falsch misst, was sie soll" mit "falsch" als Lösung), dann ist es die Lösung dieser Aussage: aus dem Text entfernen und als x:true setzen.
+- Zuordnung: jede Antwort als "Begriff [passt zu] Definition", alle x:false.
+- Lückentext (Auswahllücke): jede Antwort als "Text vor der Lücke: richtiger Wert", alle x:false.
+- Freitext: offene Frage ohne Antwortoptionen → "antworten":[].
+
+STRIKT:
+- Nichts erfinden, nichts umformulieren, nichts kürzen, nichts korrigieren (auch keine Rechtschreibung, Zeichensetzung oder Fachbegriffe).
+- Sprache des Dokuments beibehalten, nicht übersetzen.
+- Jede Frage des Dokuments erscheint genau einmal — auch wenn sie über einen Seitenumbruch geht.
+- Deckblatt, Seitenzahlen, Kopf- und Fußzeilen sind keine Fragen.
+- Zusätzliche Hinweise der Lehrperson im Prompt haben Vorrang vor diesen Regeln.`
   };
   return prompts[objectType] || prompts.kursseite;
 }

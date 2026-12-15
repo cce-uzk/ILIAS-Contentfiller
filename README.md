@@ -53,8 +53,8 @@ Liest aktuelle Einstellungen aus ILIAS aus und zeigt offene Punkte als strukturi
 Erstelle mehrere Prüfungsfragen auf einmal und exportiere sie direkt als QTI-ZIP für den ILIAS-Import:
 
 - **KI-Modus:** Thema eingeben, Anzahl (max. 10) und Fragetypen wählen (SC, MC, Lückentext, Freitext, Zuordnung) — optional mit Kurskontext als Grundlage
-- **Datei-Modus:** Bereits formulierte Fragen aus Word oder Text 1:1 ins GIFT/QTI-Format übersetzen — kein Fragenlimit
-- **Fragenraster (Excel/CSV):** Tabellen als .xlsx oder .csv werden **ohne KI** Zeile für Zeile übernommen — Titel, Fragetyp (SC, MC, Zuordnung, Lückentext), Frage, Antworten, Punkte sowie optional Instruktion, Autor*in und Beschreibung. Die richtige Antwort ist mit „x“ in der Zelle davor markiert, Zuordnungen haben die Form „Begriff [passt zu] Definition“, Auswahllücken „Text: richtiger Wert“. Zeilen, die nicht eindeutig sind, werden nicht geraten, sondern mit Grund gemeldet. Tabellen bitte nicht als PDF hochladen — dort werden die Zellen zerrissen.
+- **Fragentabelle (Excel/CSV) — der Standardweg:** Tabellen als .xlsx oder .csv werden **ohne KI** Zeile für Zeile übernommen — Titel, Fragetyp (Single Choice, Multiple Choice, Wahr/Falsch, Zuordnung, Lückentext, Freitext), Frage, Antworten, Punkte sowie optional Instruktion, Autor*in und Beschreibung. Die richtige Antwort ist mit „x“ in der Spalte ✓ direkt links neben der Antwort markiert (ein „x“ an anderer Stelle wird gemeldet), leere Punkte zählen als 1 Punkt, Wahr/Falsch hat genau zwei Antworten (Beschriftung frei), Zuordnungen haben die Form „Begriff [passt zu] Definition“, Auswahllücken „Text: richtiger Wert“, Freitext hat keine Antworten. Zeilen, die nicht eindeutig sind, werden nicht geraten, sondern mit Grund gemeldet. Eine **Vorlage (.xlsx)** gibt es direkt im Panel: Blatt „Fragen“ zum Ausfüllen, Blatt „Beispiele“ mit je einem Beispiel pro Fragetyp (wird nicht importiert). Knopf: „QTI erstellen“. Tabellen bitte nicht als PDF hochladen — dort werden die Zellen zerrissen.
+- **Word, PDF oder Text → Tabelle:** Die KI überträgt bereits formulierte Fragen in die Fragentabelle (.xlsx). Knopf: „Tabelle zum Prüfen erstellen (empfohlen)“. Inhaltlich auffällige Zeilen (z. B. keine erkennbare Lösung, Unsicherheit der KI) sind gelb markiert, der Grund steht in der Spalte „Hinweis“. Fehlen Punkte, steht 1 Punkt in der gelb markierten Zelle „Punkte“. Die Tabelle wird in Excel geprüft und ergänzt und dann über den Excel-Import hochgeladen. Der direkte Weg (KI → QTI) bleibt vorerst als zweiter Knopf „Direkt als QTI (ohne Prüfschritt)“ erhalten.
 - Download als QTI-ZIP → direkt in ILIAS-Fragenpool importierbar — kein Zwischentool nötig
 
 ### 📚 Kurskontext
@@ -124,7 +124,7 @@ ilias-content-filler/
 │   ├── detector.js            ILIAS-Objekttyp-Erkennung
 │   ├── injector.js            Panel-UI, Event-Handler, State-Persistenz
 │   ├── textextraktion.js      Word-/PDF-Text auslesen (Panel und Popup)
-│   ├── tabellenimport.js      Fragenraster aus Excel/CSV einlesen (ohne KI)
+│   ├── fragentabelle.js       Fragentabelle (Excel/CSV): lesen, prüfen, schreiben – ohne KI
 │   ├── icons.js               Icons (Bootstrap Icons, ILIAS) für das Panel
 │   └── fillers/
 │       ├── lernmodul.js

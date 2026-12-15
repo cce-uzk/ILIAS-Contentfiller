@@ -58,7 +58,7 @@ const FillerIcons = (() => {
     '📚': ['book', 'akzent'], '✉': ['envelope'], '💬': ['chat-text'], '💾': ['floppy'], '📊': ['bar-chart'],
     '🔄': ['arrow-repeat'], '🖼': ['image'], '📦': ['box-seam'], 'ℹ': ['info-circle', 'akzent'],
     '🤖': ['robot'], '♿': ['universal-access', 'akzent'], '⬇': ['download'], '⏱': ['stopwatch'],
-    '↩': ['arrow-return-left'], '📂': ['folder2-open']
+    '↩': ['arrow-return-left'], '📂': ['folder2-open'], '📤': ['file-earmark-arrow-up']
   };
   const EMOJI_RE = new RegExp('(' + Object.keys(EMOJI).join('|') + ')\\uFE0F?', 'gu');
 

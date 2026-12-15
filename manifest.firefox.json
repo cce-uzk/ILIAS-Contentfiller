@@ -24,7 +24,7 @@
         "libs/jszip.min.js",
         "utils/storage.js",
         "content/textextraktion.js",
-        "content/tabellenimport.js",
+        "content/fragentabelle.js",
         "content/detector.js",
         "content/fillers/lernmodul.js",
         "content/fillers/kursseite.js",

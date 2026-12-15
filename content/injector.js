@@ -1102,22 +1102,40 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
 
   // ── FRAGENPOOL-TAB ────────────────────────────────────────────────────────
 
-  // Modus-Umschaltung KI ↔ Datei
-  document.querySelectorAll('input[name="pool-modus"]').forEach(radio => {
-    radio.addEventListener('change', () => {
-      const kiModus = document.querySelector('input[name="pool-modus"]:checked')?.value === 'ki';
-      document.getElementById('pool-ki-bereich').style.display = kiModus ? 'block' : 'none';
-      document.getElementById('pool-datei-bereich').style.display = kiModus ? 'none' : 'block';
-    });
-  });
+  // Beschriftung des Hauptknopfs passend zu Modus und Datei
+  function poolKnopfText() {
+    const kiModus = document.querySelector('input[name="pool-modus"]:checked')?.value !== 'datei';
+    const name = document.getElementById('pool-datei-input')?.files?.[0]?.name || '';
+    if (kiModus) return '✨ Fragen generieren & QTI erstellen';
+    if (!name || /\.(xlsx|csv)$/i.test(name)) return '✨ QTI erstellen';
+    return '✨ Tabelle zum Prüfen erstellen (empfohlen)';
+  }
 
-  // Datei-Modus: nur die Hinweise zeigen, die zur gewählten Datei passen
-  document.getElementById('pool-datei-input')?.addEventListener('change', e => {
-    const name = e.target.files?.[0]?.name || '';
+  // Modus und Datei bestimmen, was sichtbar ist: nur die Hinweise, die zur Datei passen;
+  // bei Word/PDF/Text zusätzlich der kleine Knopf für den bisherigen direkten Weg zur QTI-Datei
+  function poolAnsichtAktualisieren() {
+    const kiModus = document.querySelector('input[name="pool-modus"]:checked')?.value === 'ki';
+    const name = document.getElementById('pool-datei-input')?.files?.[0]?.name || '';
     const istTabelle = /\.(xlsx|csv)$/i.test(name);
+    document.getElementById('pool-ki-bereich').style.display = kiModus ? 'block' : 'none';
+    document.getElementById('pool-datei-bereich').style.display = kiModus ? 'none' : 'block';
     document.getElementById('pool-datei-tabelle').style.display = name && istTabelle ? 'block' : 'none';
     document.getElementById('pool-datei-ki').style.display = name && !istTabelle ? 'block' : 'none';
     document.getElementById('pool-datei-pdf-hinweis').style.display = /\.pdf$/i.test(name) ? 'inline' : 'none';
+    document.getElementById('pool-btn-direkt-qti').style.display = !kiModus && name && !istTabelle ? 'block' : 'none';
+    const btn = document.getElementById('pool-btn-generieren');
+    if (btn && !btn.disabled) btn.textContent = poolKnopfText();
+  }
+  document.querySelectorAll('input[name="pool-modus"]').forEach(radio => radio.addEventListener('change', poolAnsichtAktualisieren));
+  document.getElementById('pool-datei-input')?.addEventListener('change', () => {
+    poolAnsichtAktualisieren();
+    document.getElementById('pool-ergebnis').style.display = 'none';
+    document.getElementById('pool-tabelle-weiter').style.display = 'none';
+    const name = document.getElementById('pool-datei-input')?.files?.[0]?.name || '';
+    if (/\.(xlsx|csv)$/i.test(name)) {
+      ILIASFillerPanel.setStatus('📊 Tabelle gewählt – jetzt „QTI erstellen“ klicken.');
+      document.getElementById('pool-btn-generieren')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
   });
 
   // Kurskontext-Checkbox für Pool initialisieren
@@ -1138,14 +1156,22 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
     }).catch(() => {});
   })();
 
-  // Fragenpool generieren
-  document.getElementById('pool-btn-generieren')?.addEventListener('click', async () => {
+  // Fragenpool generieren — Hauptknopf; im Datei-Modus mit Word/PDF/Text erstellt er die
+  // Fragentabelle (.xlsx), der kleine Knopf darunter den bisherigen direkten Weg zur QTI-Datei
+  document.getElementById('pool-btn-generieren')?.addEventListener('click', () => poolGenerieren(false));
+  document.getElementById('pool-btn-direkt-qti')?.addEventListener('click', () => poolGenerieren(true));
+
+  async function poolGenerieren(direktQti) {
     const modus = document.querySelector('input[name="pool-modus"]:checked')?.value || 'ki';
     const btn = document.getElementById('pool-btn-generieren');
+    const btnDirekt = document.getElementById('pool-btn-direkt-qti');
+    const btnDownload = document.getElementById('pool-btn-download');
     const ergebnisDiv = document.getElementById('pool-ergebnis');
     const zusammenfassung = document.getElementById('pool-zusammenfassung');
     ergebnisDiv.style.display = 'none';
+    document.getElementById('pool-tabelle-weiter').style.display = 'none';
     btn.disabled = true;
+    if (btnDirekt) btnDirekt.disabled = true;
     btn.textContent = '⏳ Generiere Fragen…';
     ILIASFillerPanel.setStatus('⏳ Fragenpool wird generiert…');
 
@@ -1154,6 +1180,7 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
       let erwarteteFragen = null; // Anzahl erkannter Fragen in der Datei (nur Datei-Modus)
       let tabellenFragen = null;  // Excel/CSV: direkt umgesetzte Fragen (ohne KI)
       let tabellenWarnungen = [];
+      let tabellenPunkteGesetzt = []; // Zeilen ohne Punkte → 1 Punkt gesetzt
       const settings = await ILIASFillerStorage.getMultiple(['apiKey', 'language', 'provider', 'customModel']);
       const tabellenDatei = modus !== 'ki' && /\.(xlsx|csv)$/i.test(document.getElementById('pool-datei-input')?.files?.[0]?.name || '')
         ? document.getElementById('pool-datei-input').files[0] : null;
@@ -1162,12 +1189,13 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
         // Datei-Modus mit Fragenraster (Excel/CSV): jede Zeile wird direkt zur Frage — keine KI
         ILIASFillerPanel.setStatus('⏳ Lese Tabelle…');
         const zeilen = /\.xlsx$/i.test(tabellenDatei.name)
-          ? await TabellenImport.leseXlsx(await tabellenDatei.arrayBuffer(), JSZip)
-          : TabellenImport.leseCsv(await tabellenDatei.text());
-        const ergebnis = TabellenImport.zeilenZuFragen(zeilen);
+          ? await FragenTabelle.leseXlsx(await tabellenDatei.arrayBuffer(), JSZip)
+          : FragenTabelle.leseCsv(await tabellenDatei.text());
+        const ergebnis = FragenTabelle.zeilenZuFragen(zeilen);
         if (ergebnis.fehler) throw new Error(ergebnis.fehler);
         tabellenFragen = ergebnis.fragen;
         tabellenWarnungen = ergebnis.warnungen;
+        tabellenPunkteGesetzt = ergebnis.punkteGesetzt || [];
         if (!tabellenFragen.length) {
           throw new Error('Keine Frage übernommen.' + (tabellenWarnungen.length ? ' ' + tabellenWarnungen.join(' · ') : ''));
         }
@@ -1183,10 +1211,10 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
         const mitZuordnung = document.getElementById('pool-typ-zuordnung')?.checked;
         const useKontext = document.getElementById('pool-kontext')?.checked || false;
 
-        if (!thema) { ILIASFillerPanel.setStatus('⚠️ Bitte ein Thema eingeben.'); btn.disabled = false; btn.textContent = '✨ Fragen generieren & QTI erstellen'; return; }
-        if (!mitSC && !mitMC && !mitLuecke && !mitFreitext && !mitZuordnung) { ILIASFillerPanel.setStatus('⚠️ Bitte mindestens einen Fragetyp auswählen.'); btn.disabled = false; btn.textContent = '✨ Fragen generieren & QTI erstellen'; return; }
-        if (anzahl > 10) { ILIASFillerPanel.setStatus('⚠️ Bitte maximal 10 Fragen pro Durchgang.'); btn.disabled = false; btn.textContent = '✨ Fragen generieren & QTI erstellen'; return; }
-        if (!(anzahl >= 1)) { ILIASFillerPanel.setStatus('⚠️ Bitte eine Anzahl zwischen 1 und 10 eingeben.'); btn.disabled = false; btn.textContent = '✨ Fragen generieren & QTI erstellen'; return; }
+        if (!thema) { ILIASFillerPanel.setStatus('⚠️ Bitte ein Thema eingeben.'); btn.disabled = false; btn.textContent = poolKnopfText(); return; }
+        if (!mitSC && !mitMC && !mitLuecke && !mitFreitext && !mitZuordnung) { ILIASFillerPanel.setStatus('⚠️ Bitte mindestens einen Fragetyp auswählen.'); btn.disabled = false; btn.textContent = poolKnopfText(); return; }
+        if (anzahl > 10) { ILIASFillerPanel.setStatus('⚠️ Bitte maximal 10 Fragen pro Durchgang.'); btn.disabled = false; btn.textContent = poolKnopfText(); return; }
+        if (!(anzahl >= 1)) { ILIASFillerPanel.setStatus('⚠️ Bitte eine Anzahl zwischen 1 und 10 eingeben.'); btn.disabled = false; btn.textContent = poolKnopfText(); return; }
 
         const typen = [];
         if (mitSC) typen.push('Single Choice');
@@ -1234,7 +1262,7 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
       } else {
         // Datei-Modus: Word/txt lesen und per KI in GIFT übersetzen
         const fileInput = document.getElementById('pool-datei-input');
-        if (!fileInput?.files?.length) { ILIASFillerPanel.setStatus('⚠️ Bitte eine Datei auswählen.'); btn.disabled = false; btn.textContent = '✨ Fragen generieren & QTI erstellen'; return; }
+        if (!fileInput?.files?.length) { ILIASFillerPanel.setStatus('⚠️ Bitte eine Datei auswählen.'); btn.disabled = false; btn.textContent = poolKnopfText(); return; }
         const file = fileInput.files[0];
         let rohText = '';
         ILIASFillerPanel.setStatus('⏳ Lese Datei…');
@@ -1250,6 +1278,32 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
           rohText = await file.text();
         }
         const dateiPromptHinweis = document.getElementById('pool-datei-prompt')?.value.trim() || '';
+
+        // Standardweg: KI überträgt das Dokument in die Fragentabelle (.xlsx) zum Prüfen in Excel
+        if (!direktQti) {
+          const erg = await kiZuFragentabelle(rohText, dateiPromptHinweis, settings, btn);
+          const blob = new Blob([erg.xlsx], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+          window._poolZipBlob = blob;
+          window._poolZipName = file.name.replace(/\.[^.]+$/, '') + ' – Fragentabelle.xlsx';
+          btnDownload.textContent = '⬇️ Tabelle (.xlsx) herunterladen';
+          const mengenHinweis = erg.erwartet !== null && erg.erwartet !== erg.anzahl
+            ? `<span style="color:#f4e66a;">⚠️ Im Dokument wurden ${erg.erwartet} Fragen erkannt, in der Tabelle sind ${erg.anzahl}. Bitte prüfen.</span><br>` : '';
+          const unlesbar = erg.unlesbar
+            ? `<span style="color:#f4e66a;">⚠️ ${erg.unlesbar} ${erg.unlesbar === 1 ? 'Teil' : 'Teile'} der KI-Antwort waren nicht lesbar und fehlen.</span><br>` : '';
+          zusammenfassung.innerHTML = mengenHinweis + unlesbar +
+            `✅ <strong>${erg.anzahl} Fragen</strong> in die Tabelle übertragen<br>` +
+            (erg.markiert
+              ? `<span style="color:#f4e66a;">⚠️ ${erg.markiert} ${erg.markiert === 1 ? 'Zeile' : 'Zeilen'} inhaltlich auffällig (gelb, Grund unter „Hinweis“)</span><br>`
+              : '') +
+            (erg.punkteFehlen
+              ? `<span style="color:#f4e66a;">⚠️ In ${erg.punkteFehlen} ${erg.punkteFehlen === 1 ? 'Zeile' : 'Zeilen'} keine Punkte angegeben – 1 Punkt gesetzt (gelbe Zelle)</span><br>`
+              : '') +
+            `<span style="font-size:12px;color:#aaa;">Die KI kann sich irren – bitte auch unmarkierte Zeilen kontrollieren.</span>`;
+          ergebnisDiv.style.display = 'block';
+          ILIASFillerPanel.setStatus(`✅ Tabelle mit ${erg.anzahl} Fragen erstellt${erg.markiert ? `, ${erg.markiert} auffällig` : ''} — bitte in Excel prüfen.`);
+          return;
+        }
+
         const baueDateiPrompt = (fragenText) => `Übertrage die folgenden Fragen VOLLSTÄNDIG und VERLUSTFREI ins Moodle GIFT-Format (nur Formatumwandlung, keine Sprachübersetzung).
 
 PFLICHT: Jede einzelne Frage im Dokument muss im Output erscheinen. Zähle die Fragen im Input und stelle sicher, dass die gleiche Anzahl im Output vorhanden ist. Überspringe keine Frage, auch wenn die Formatierung ungewöhnlich ist.
@@ -1348,6 +1402,7 @@ ${dateiPromptHinweis ? 'ZUSÄTZLICHE HINWEISE:\n' + dateiPromptHinweis + '\n\n' 
       // Download-Link vorbereiten
       window._poolZipBlob = zipBlob;
       window._poolZipName = zipName;
+      btnDownload.textContent = '⬇️ QTI-ZIP herunterladen';
 
       // Vollständigkeit prüfen (Datei-Modus mit erkannter Nummerierung)
       const abweichung = erwarteteFragen !== null && anzahlFragen !== erwarteteFragen;
@@ -1366,7 +1421,10 @@ ${dateiPromptHinweis ? 'ZUSÄTZLICHE HINWEISE:\n' + dateiPromptHinweis + '\n\n' 
       zusammenfassung.innerHTML =
         warnListe +
         (abweichung ? `<span style="color:#f4e66a;">${abweichungText}</span><br>` : '') +
-        `✅ <strong>${anzahlFragen} Fragen</strong> generiert<br>` +
+        `✅ <strong>${anzahlFragen} Fragen</strong> ${tabellenFragen ? 'übernommen' : 'generiert'}<br>` +
+        (tabellenPunkteGesetzt.length
+          ? `<span style="color:#f4e66a;">ℹ️ In ${tabellenPunkteGesetzt.length} ${tabellenPunkteGesetzt.length === 1 ? 'Zeile' : 'Zeilen'} keine Punkte angegeben – 1 Punkt gesetzt</span><br>`
+          : '') +
         `📊 ${typenStat}<br>` +
         `📦 QTI-ZIP bereit zum Download<br>` +
         `<span style="font-size:12px;color:#aaa;">→ In ILIAS: Fragenpool → Importieren → ZIP auswählen</span>`;
@@ -1381,7 +1439,92 @@ ${dateiPromptHinweis ? 'ZUSÄTZLICHE HINWEISE:\n' + dateiPromptHinweis + '\n\n' 
       ILIASFillerPanel.setStatus('❌ Fehler: ' + err.message);
     } finally {
       btn.disabled = false;
-      btn.textContent = '✨ Fragen generieren & QTI erstellen';
+      if (btnDirekt) btnDirekt.disabled = false;
+      btn.textContent = poolKnopfText();
+    }
+  }
+
+  // ── KI → Fragentabelle ─────────────────────────────────────────────────────
+  // Die KI liefert je Frage ein JSON-Objekt im Format der Vorlage; jede Zeile läuft durch
+  // dieselbe Prüfung wie der Excel-Import. Auffällige Zeilen werden gelb markiert, der Grund
+  // (Prüfung und/oder Unsicherheit der KI) steht in der Spalte „Hinweis“.
+  const TABELLE_PORTION = 20; // JSON ist ausführlicher als GIFT → kleinere Portionen
+
+  async function kiZuFragentabelle(rohText, zusatzHinweise, settings, btn) {
+    const fragenListe = teileFragenNachNummer(rohText) || teileFragenNachLoesungszeile(rohText);
+    const erwartet = fragenListe ? fragenListe.length : null;
+    const portionen = [];
+    if (fragenListe && fragenListe.length > TABELLE_PORTION) {
+      for (let i = 0; i < fragenListe.length; i += TABELLE_PORTION) {
+        portionen.push(fragenListe.slice(i, i + TABELLE_PORTION).join('\n'));
+      }
+    } else {
+      portionen.push(rohText);
+    }
+
+    const eintraege = [];
+    let unlesbar = 0;
+    for (let i = 0; i < portionen.length; i++) {
+      const teilInfo = portionen.length > 1 ? `Teil ${i + 1} von ${portionen.length}` : '';
+      ILIASFillerPanel.setStatus(`⏳ ${erwartet ? erwartet + ' Fragen erkannt — ' : ''}übertrage in Tabelle${teilInfo ? ' ' + teilInfo : ''}…`);
+      btn.textContent = `⏳ ${teilInfo || 'Erstelle Tabelle'}…`;
+      const prompt = (zusatzHinweise ? 'ZUSÄTZLICHE HINWEISE DER LEHRPERSON:\n' + zusatzHinweise + '\n\n' : '') +
+        'DOKUMENT:\n' + portionen[i];
+      const response = await sendToBackground({
+        type: 'CLAUDE_API_REQUEST',
+        payload: { prompt, objectType: 'fragentabelle', apiKey: settings.apiKey,
+          language: settings.language || 'de', provider: settings.provider || 'kiconnect',
+          customModel: settings.customModel || '', useKontext: false }
+      });
+      if (!response.success) throw new Error(teilInfo ? `${teilInfo}: ${response.error}` : response.error);
+      const { objekte, fehlerhaft } = leseKiJsonZeilen(response.data);
+      unlesbar += fehlerhaft;
+      objekte.forEach(o => eintraege.push(FragenTabelle.eintragAusKi(o, eintraege.length + 1)));
+    }
+    if (!eintraege.length) throw new Error('Die KI hat keine lesbaren Fragen geliefert. Bitte erneut versuchen oder den direkten Weg nutzen.');
+
+    // Prüfen und markieren. Ohne Punktangabe steht 1 Punkt drin, nur die Zelle „Punkte“ wird gelb.
+    // Inhaltliche Probleme (Prüfung + Unsicherheit der KI): ganze Zeile gelb, Grund unter „Hinweis“.
+    const markiert = new Set(), punkteFehlen = new Set();
+    eintraege.forEach((e, i) => {
+      if (e.punkteGesetzt) punkteFehlen.add(i);
+      const { probleme } = FragenTabelle.pruefeEintrag(e);
+      const gruende = [...(probleme || []), ...(e.hinweis ? ['KI: ' + e.hinweis] : [])];
+      e.hinweis = gruende.join('; ');
+      if (gruende.length) markiert.add(i);
+    });
+
+    const xlsx = await FragenTabelle.schreibeXlsx(eintraege, JSZip, { markiert, punkteFehlen });
+    return { xlsx, anzahl: eintraege.length, markiert: markiert.size, punkteFehlen: punkteFehlen.size, erwartet, unlesbar };
+  }
+
+  // Liest die KI-Antwort: ein JSON-Objekt je Zeile (oder ein JSON-Array), Code-Blöcke werden ignoriert
+  function leseKiJsonZeilen(text) {
+    const sauber = String(text || '').replace(/```(?:json)?/gi, '').trim();
+    if (sauber.startsWith('[')) {
+      try { const arr = JSON.parse(sauber); if (Array.isArray(arr)) return { objekte: arr.filter(o => o && typeof o === 'object'), fehlerhaft: 0 }; }
+      catch (e) { /* zeilenweise weiter */ }
+    }
+    const objekte = [];
+    let fehlerhaft = 0;
+    sauber.split(/\r?\n/).map(z => z.trim().replace(/,$/, '')).filter(z => z.startsWith('{')).forEach(z => {
+      try { objekte.push(JSON.parse(z)); } catch (e) { fehlerhaft++; }
+    });
+    return { objekte, fehlerhaft };
+  }
+
+  // Vorlage zum Herunterladen
+  document.getElementById('pool-btn-vorlage')?.addEventListener('click', async () => {
+    try {
+      const xlsx = await FragenTabelle.schreibeXlsx([], JSZip, { blattName: 'Fragen', beispiele: FragenTabelle.vorlageEintraege() });
+      const url = URL.createObjectURL(new Blob([xlsx], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Fragenvorlage ILIAS Content Filler.xlsx';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) {
+      ILIASFillerPanel.setStatus('❌ Vorlage konnte nicht erstellt werden: ' + err.message);
     }
   });
 
@@ -1394,6 +1537,16 @@ ${dateiPromptHinweis ? 'ZUSÄTZLICHE HINWEISE:\n' + dateiPromptHinweis + '\n\n' 
     a.download = window._poolZipName || 'fragenpool.zip';
     a.click();
     URL.revokeObjectURL(url);
+    if (/\.xlsx$/i.test(window._poolZipName || '')) {
+      const weiter = document.getElementById('pool-tabelle-weiter');
+      weiter.style.display = 'block';
+      weiter.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  });
+
+  // „Geprüfte Tabelle hochladen“ öffnet die Dateiauswahl oben im Datei-Bereich
+  document.getElementById('pool-btn-tabelle-hochladen')?.addEventListener('click', () => {
+    document.getElementById('pool-datei-input')?.click();
   });
 
   // ── GIFT → QTI Konverter ───────────────────────────────────────────────────
@@ -1408,19 +1561,35 @@ ${dateiPromptHinweis ? 'ZUSÄTZLICHE HINWEISE:\n' + dateiPromptHinweis + '\n\n' 
     const items = [];
     const warnungen = [];
     for (const block of bloecke) {
-      const item = parseGiftBlock(block, items.length, w => warnungen.push(w));
-      if (item) items.push(item);
+      const vorher = warnungen.length;
+      let item = null;
+      try { item = parseGiftBlock(block, items.length, w => warnungen.push(w)); }
+      catch (e) { /* unten als nicht lesbar gemeldet */ }
+      if (item) { items.push(item); continue; }
+      // Nie still verwerfen: jede nicht übernommene Frage erscheint in der Warnliste
+      if (warnungen.length === vorher) {
+        const titel = block.match(/^::(.+?)::/)?.[1]?.trim();
+        const anfang = block.replace(/^::.+?::/, '').trim().replace(/\s+/g, ' ').slice(0, 60);
+        warnungen.push(`${titel ? `„${titel}“` : `„${anfang}…“`}: von der KI nicht im lesbaren Format geliefert (keine Antwortoptionen erkannt) – nicht übernommen`);
+      }
     }
     return { ...itemsZuQTI(items), warnungen };
   }
 
-  // Fragen aus dem Tabellenimport (TabellenImport.zeilenZuFragen) → QTI.
+  // Fragen aus der Fragentabelle (FragenTabelle.zeilenZuFragen) → QTI.
   // Punkte, Autor*in, Beschreibung und Instruktion werden übernommen.
   function fragenZuQTI(fragen) {
     const items = fragen.map((f, idx) => {
       const meta = { frage: f.frage, punkte: f.punkte, autor: f.autor, beschreibung: f.beschreibung, instruktion: f.instruktion };
       if (f.typ === 'SC') return buildSCItem(f.frage, f.antworten, f.titel, idx, meta);
       if (f.typ === 'MC') return buildMCItem(f.frage, f.antworten, f.titel, idx, meta);
+      if (f.typ === 'WAHRFALSCH') {
+        // In ILIAS eine Single-Choice-Frage mit den zwei Beschriftungen aus der Tabelle
+        const item = buildSCItem(f.frage, f.antworten, f.titel, idx, meta);
+        item.typ = 'WAHRFALSCH';
+        return item;
+      }
+      if (f.typ === 'FREITEXT') return buildFreitextItem(f.frage, f.titel, idx, meta);
       if (f.typ === 'ZUORDNUNG') {
         return buildMatchingItem({ title: f.titel, question: f.frage,
           pairs: f.paare.map(p => ({ left: p.links, right: p.rechts })) }, idx, meta);
@@ -1563,7 +1732,11 @@ ${items.map(i => i.xml).join('\n')}
     }
 
     // Antwortzeilen parsen
-    const antwortZeilen = antwortBlock.split('\n').map(z => z.trim()).filter(z => z.startsWith('=') || z.startsWith('~'));
+    // GIFT erlaubt alle Antworten in einer Zeile ({=A ~B ~C}): vor jedem „=“/„~“, dem ein
+    // Leerzeichen vorausgeht und direkt Text folgt, wird getrennt („a = b“ im Text bleibt ganz)
+    const antwortZeilen = antwortBlock.split('\n')
+      .flatMap(z => z.trim().split(/\s+(?=[=~](?!\s))/))
+      .map(z => z.trim()).filter(z => z.startsWith('=') || z.startsWith('~'));
     if (antwortZeilen.length === 0) return null;
 
     // Nur eine Option: nie still als Auswahlfrage mit einem Punkt übernehmen.
@@ -1775,16 +1948,18 @@ ${feedbacks}
     };
   }
 
-  function buildFreitextItem(frageText, titel, idx) {
+  function buildFreitextItem(frageText, titel, idx, meta) {
     const ident = `il_99999_qst_${1000 + idx}`;
+    // Höchstpunktzahl: ILIAS liest sie bei Freitextfragen aus maxvalue
+    const maxPunkte = meta?.punkte ? fmtPunkte(meta.punkte) : '10';
     return {
       typ: 'FREITEXT',
       xml: `<item ident="${ident}" title="${escapeXml(titel)}" maxattempts="0">
-  <qticomment></qticomment>
+  ${qtiKommentar(meta)}
   <itemmetadata><qtimetadata>
     <qtimetadatafield><fieldlabel>ILIAS_VERSION</fieldlabel><fieldentry>9.19.0</fieldentry></qtimetadatafield>
     <qtimetadatafield><fieldlabel>QUESTIONTYPE</fieldlabel><fieldentry>TEXT QUESTION</fieldentry></qtimetadatafield>
-    <qtimetadatafield><fieldlabel>AUTHOR</fieldlabel><fieldentry>ILIAS Content Filler</fieldentry></qtimetadatafield>
+    <qtimetadatafield><fieldlabel>AUTHOR</fieldlabel><fieldentry>${autorXml(meta)}</fieldentry></qtimetadatafield>
     <qtimetadatafield><fieldlabel>additional_cont_edit_mode</fieldlabel><fieldentry>default</fieldentry></qtimetadatafield>
     <qtimetadatafield><fieldlabel>wordcounter</fieldlabel><fieldentry>1</fieldentry></qtimetadatafield>
     <qtimetadatafield><fieldlabel>textrating</fieldlabel><fieldentry>ci</fieldentry></qtimetadatafield>
@@ -1794,7 +1969,7 @@ ${feedbacks}
     <qtimetadatafield><fieldlabel>specificfeedback</fieldlabel><fieldentry>non</fieldentry></qtimetadatafield>
   </qtimetadata></itemmetadata>
   <presentation label="${escapeXml(titel)}"><flow>
-    <material><mattext texttype="text/xhtml">&lt;p&gt;${escapeXml(frageText)}&lt;/p&gt;</mattext></material>
+    <material><mattext texttype="text/xhtml">${frageXhtml(frageText, meta)}</mattext></material>
     <response_str ident="TEXT" rcardinality="Ordered">
       <render_fib fibtype="String" prompt="Box">
         <response_label ident="A"></response_label>
@@ -1803,7 +1978,7 @@ ${feedbacks}
   </flow></presentation>
   <resprocessing scoremodel="HumanRater">
     <outcomes>
-      <decvar varname="WritingScore" vartype="Integer" minvalue="0" maxvalue="10"></decvar>
+      <decvar varname="WritingScore" vartype="Integer" minvalue="0" maxvalue="${maxPunkte}"></decvar>
     </outcomes>
     <respcondition>
       <conditionvar><other>tutor_rated</other></conditionvar>
@@ -2326,6 +2501,9 @@ ${feedbacks}
         <div class="ilias-filler-hint" style="margin-bottom:8px;">
           📄 Fertige Fragen aus Word, PDF, Text oder Excel übernehmen.
         </div>
+        <button id="pool-btn-vorlage" class="ilias-filler-btn ilias-filler-btn-secondary" style="width:100%;margin-bottom:8px;font-size:13px;">
+          ⬇️ Vorlage (.xlsx) herunterladen
+        </button>
         <label class="ilias-filler-label" for="pool-datei-input">Datei:</label>
         <input type="file" id="pool-datei-input" accept=".docx,.txt,.md,.pdf,.xlsx,.csv"
           style="width:100%;font-size:13px;color:#ccc;margin-bottom:6px;">
@@ -2337,7 +2515,8 @@ ${feedbacks}
             <summary style="cursor:pointer;color:#7fd0ea;">ℹ️ Aufbau</summary>
             <div style="margin-top:4px;">
               Spalten: Titel, Fragetyp, Frage, Antworten, Punkte – optional Instruktion, Autor*in, Beschreibung.<br>
-              Richtige Antwort: „x“ in der Zelle davor. Zuordnung: „Begriff [passt zu] Definition“. Auswahllücke: „Text: richtiger Wert“.
+              Richtige Antwort: „x“ in der Spalte ✓ direkt links neben der Antwort. Leere Punkte → 1 Punkt. Wahr/Falsch: zwei Antworten, eine mit „x“. Zuordnung: „Begriff [passt zu] Definition“. Auswahllücke: „Text: richtiger Wert“. Freitext: keine Antworten.<br>
+              Am einfachsten mit der Vorlage oben.
             </div>
           </details>
         </div>
@@ -2345,7 +2524,7 @@ ${feedbacks}
         <!-- Nur bei Word/PDF/Text (KI-Übertragung) -->
         <div id="pool-datei-ki" style="display:none;">
           <div style="font-size:12px;color:#4fd1b5;background:#1c2b29;border-left:2px solid #4fd1b5;padding:5px 8px;border-radius:3px;margin-bottom:8px;">
-            💡 Nummerierte Fragen werden in Portionen zu je 30 übertragen.
+            💡 Die KI überträgt die Fragen in eine Tabelle. Prüfe sie in Excel und lade sie dann hier hoch.
             <span id="pool-datei-pdf-hinweis" style="display:none;"><br>Tabellen bitte als .xlsx hochladen.</span>
           </div>
           <label class="ilias-filler-label" for="pool-datei-prompt">
@@ -2360,6 +2539,10 @@ ${feedbacks}
       <button id="pool-btn-generieren" class="ilias-filler-btn ilias-filler-btn-primary" style="margin-top:10px;">
         ✨ Fragen generieren & QTI erstellen
       </button>
+      <!-- Bisheriger Weg (Word/PDF/Text direkt per KI zur QTI-Datei) — bleibt, bis sich die Tabelle bewährt hat -->
+      <button id="pool-btn-direkt-qti" class="ilias-filler-btn ilias-filler-btn-secondary" style="display:none;width:100%;margin-top:6px;font-size:12px;">
+        Direkt als QTI (ohne Prüfschritt)
+      </button>
 
       <!-- Ergebnis -->
       <div id="pool-ergebnis" style="display:none;margin-top:10px;">
@@ -2367,6 +2550,15 @@ ${feedbacks}
         <button id="pool-btn-download" class="ilias-filler-btn ilias-filler-btn-primary" style="width:100%;">
           ⬇️ QTI-ZIP herunterladen
         </button>
+        <!-- Nach dem Herunterladen der Tabelle: Rückweg zum Import -->
+        <div id="pool-tabelle-weiter" style="display:none;margin-top:10px;">
+          <div class="ilias-filler-hint" style="margin-bottom:6px;">
+            📊 Tabelle in Excel prüfen und speichern. Dann hier wieder hochladen, um die QTI-Datei zu erstellen.
+          </div>
+          <button id="pool-btn-tabelle-hochladen" class="ilias-filler-btn ilias-filler-btn-primary" style="width:100%;">
+            📤 Geprüfte Tabelle hochladen
+          </button>
+        </div>
       </div>
     </div>
 
