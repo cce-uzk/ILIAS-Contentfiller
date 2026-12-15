@@ -1255,6 +1255,7 @@ Nur Felder aus der Liste verwenden. Nur Felder die tatsächlich geändert werden
 PFLICHT: Jede einzelne Frage im Dokument muss im Output erscheinen. Zähle die Fragen im Input und stelle sicher, dass die gleiche Anzahl im Output vorhanden ist. Überspringe keine Frage, auch wenn die Formatierung ungewöhnlich ist.
 
 FRAGETYP: Standardmäßig Single-Choice (SC). Erkenne MC, Lückentext oder Wahr/Falsch nur wenn eindeutig angegeben.
+WAHR/FALSCH: Steht bei einer Aussage als Lösung nur "richtig", "falsch", "wahr", "true" oder "false" (oft rechts neben der Aussage, nach dem Auslesen auch mitten in der Zeile), ist es eine Wahr/Falsch-Frage → ::Titel::Aussage {TRUE} bzw. {FALSE}. Das Lösungswort gehört NICHT in den Aussagetext.
 
 FORMAT-ERKENNUNG (prüfe in dieser Reihenfolge):
 1. Erste Antwortoption ist die richtige → markiere sie mit = (Gleichheitszeichen), alle anderen mit ~
@@ -1316,8 +1317,9 @@ ${dateiPromptHinweis ? 'ZUSÄTZLICHE HINWEISE:\n' + dateiPromptHinweis + '\n\n' 
       // GIFT → QTI konvertieren
       ILIASFillerPanel.setStatus(tabellenFragen ? '⏳ Erstelle QTI…' : '⏳ Konvertiere GIFT → QTI…');
       btn.textContent = '⏳ Erstelle QTI-ZIP…';
-      const { qtiXml, anzahlFragen, typenStat, qplXml, manifestXml } =
+      const { qtiXml, anzahlFragen, typenStat, qplXml, manifestXml, warnungen: giftWarnungen = [] } =
         tabellenFragen ? fragenZuQTI(tabellenFragen) : giftZuQTI(giftText);
+      const alleWarnungen = [...tabellenWarnungen, ...giftWarnungen];
 
       // ZIP mit korrekter ILIAS-Struktur erstellen
       const ts = Date.now();
@@ -1354,10 +1356,10 @@ ${dateiPromptHinweis ? 'ZUSÄTZLICHE HINWEISE:\n' + dateiPromptHinweis + '\n\n' 
         : '';
 
       // Tabellenimport: ausgelassene Zeilen mit Grund auflisten
-      const warnListe = tabellenWarnungen.length
-        ? `<span style="color:#f4e66a;">⚠️ ${tabellenWarnungen.length} ${tabellenWarnungen.length === 1 ? 'Zeile' : 'Zeilen'} nicht übernommen:</span>` +
+      const warnListe = alleWarnungen.length
+        ? `<span style="color:#f4e66a;">⚠️ ${alleWarnungen.length} ${tabellenFragen ? (alleWarnungen.length === 1 ? 'Zeile' : 'Zeilen') : (alleWarnungen.length === 1 ? 'Frage' : 'Fragen')} nicht übernommen:</span>` +
           `<ul style="margin:2px 0 6px 18px;padding:0;color:#f4e66a;">` +
-          tabellenWarnungen.map(w => `<li>${escapeXml(w)}</li>`).join('') + `</ul>`
+          alleWarnungen.map(w => `<li>${escapeXml(w)}</li>`).join('') + `</ul>`
         : '';
 
       // Zusammenfassung anzeigen
@@ -1371,8 +1373,8 @@ ${dateiPromptHinweis ? 'ZUSÄTZLICHE HINWEISE:\n' + dateiPromptHinweis + '\n\n' 
       ergebnisDiv.style.display = 'block';
       ILIASFillerPanel.setStatus(abweichung
         ? abweichungText
-        : tabellenWarnungen.length
-          ? `⚠️ ${anzahlFragen} Fragen erstellt, ${tabellenWarnungen.length} nicht übernommen — siehe Liste unten.`
+        : alleWarnungen.length
+          ? `⚠️ ${anzahlFragen} Fragen erstellt, ${alleWarnungen.length} nicht übernommen — siehe Liste unten.`
           : `✅ ${anzahlFragen} Fragen erstellt — QTI-ZIP bereit!`);
 
     } catch(err) {
@@ -1404,11 +1406,12 @@ ${dateiPromptHinweis ? 'ZUSÄTZLICHE HINWEISE:\n' + dateiPromptHinweis + '\n\n' 
     const bloecke = bereinigt.split(/\n\s*\n/).map(b => b.trim()).filter(b => b.length > 10);
 
     const items = [];
+    const warnungen = [];
     for (const block of bloecke) {
-      const item = parseGiftBlock(block, items.length);
+      const item = parseGiftBlock(block, items.length, w => warnungen.push(w));
       if (item) items.push(item);
     }
-    return itemsZuQTI(items);
+    return { ...itemsZuQTI(items), warnungen };
   }
 
   // Fragen aus dem Tabellenimport (TabellenImport.zeilenZuFragen) → QTI.
@@ -1516,7 +1519,7 @@ ${items.map(i => i.xml).join('\n')}
     return absatz(frageText) + (meta.instruktion ? absatz(meta.instruktion) : '');
   }
 
-  function parseGiftBlock(block, idx) {
+  function parseGiftBlock(block, idx, warne) {
     // Zuordnungsfrage: JSON-Block mit type:"matching"
     const trimmed = block.trim();
     if (trimmed.startsWith('{')) {
@@ -1562,6 +1565,22 @@ ${items.map(i => i.xml).join('\n')}
     // Antwortzeilen parsen
     const antwortZeilen = antwortBlock.split('\n').map(z => z.trim()).filter(z => z.startsWith('=') || z.startsWith('~'));
     if (antwortZeilen.length === 0) return null;
+
+    // Nur eine Option: nie still als Auswahlfrage mit einem Punkt übernehmen.
+    // Ist die Option ein Lösungswort (richtig/falsch …), wird es eine Wahr/Falsch-Frage,
+    // sonst wird die Frage ausgelassen und gemeldet. (Übergangslösung bis zur Excel-Vorlage)
+    if (antwortZeilen.length === 1) {
+      const z = antwortZeilen[0];
+      const wort = z.replace(/^[=~]%?[-\d]*%?/, '').replace(/#.*$/, '').trim().toLowerCase();
+      const istWahrWort = /^(richtig|wahr|true|korrekt|stimmt)$/.test(wort);
+      const istFalschWort = /^(falsch|unwahr|false|nicht korrekt|stimmt nicht)$/.test(wort);
+      if (istWahrWort || istFalschWort) {
+        const aussageWahr = istWahrWort === z.startsWith('='); // {=richtig} → wahr, {=falsch} → falsch
+        return parseWahrFalschQTI(frageText, aussageWahr ? 'TRUE' : 'FALSE', titel, idx);
+      }
+      warne?.(`„${titel}“: nur eine Antwortoption („${wort}“) – nicht übernommen`);
+      return null;
+    }
 
     // MC erkennen: mehrere = oder Prozentangaben
     const korrekteAnzahl = antwortZeilen.filter(z => z.startsWith('=')).length;
