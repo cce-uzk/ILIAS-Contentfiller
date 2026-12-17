@@ -1594,7 +1594,11 @@ ${dateiPromptHinweis ? 'ZUSÄTZLICHE HINWEISE:\n' + dateiPromptHinweis + '\n\n' 
         return buildMatchingItem({ title: f.titel, question: f.frage,
           pairs: f.paare.map(p => ({ left: p.links, right: p.rechts })) }, idx, meta);
       }
-      // Lückentext: je Antwortzelle eine Zeile „Text: [Auswahllücke]“
+      // Lückentext: Stehen die Platzhalter der Antwortzellen („(1) ______“) im Fragetext,
+      // kommt die Auswahl direkt an diese Stelle im Satz
+      const imSatz = lueckenImSatz(f);
+      if (imSatz) return buildClozeItem(imSatz.segmente, imSatz.luecken, f.titel, idx, { ...meta, frage: '' });
+      // sonst: je Antwortzelle eine Zeile „Text: [Auswahllücke]“ unter dem Fragetext
       const segmente = [];
       const luecken = [];
       f.luecken.forEach((l, i) => {
@@ -1607,6 +1611,37 @@ ${dateiPromptHinweis ? 'ZUSÄTZLICHE HINWEISE:\n' + dateiPromptHinweis + '\n\n' 
       return buildClozeItem(segmente, luecken, f.titel, idx, meta);
     });
     return itemsZuQTI(items);
+  }
+
+  // Platzhalter der Lücken im Fragetext suchen. Nur wenn jeder Platzhalter genau einmal und in
+  // der Reihenfolge der Antwortzellen vorkommt, wird der Satz zerlegt — sonst null (bisherige Form).
+  // Unterstriche zählen nicht genau: „(1) ___“ in der Antwort passt auch zu „(1) ______“ im Text.
+  function lueckenImSatz(f) {
+    const muster = f.luecken.map(l => {
+      const platzhalter = l.text.replace(/:\s*$/, '').trim();
+      if (!/_{2,}|\.{3,}|…/.test(platzhalter)) return null; // nur echte Platzhalter, kein „Köln:“
+      const quelle = platzhalter.split(/(_{2,}|\.{3,}|…)/).map((teil, i) =>
+        i % 2 ? '(?:_{2,}|\\.{3,}|…)' : teil.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s*')).join('');
+      return new RegExp(quelle, 'g');
+    });
+    if (muster.some(m => !m)) return null;
+    const text = f.frage;
+    const stellen = muster.map(m => [...text.matchAll(m)]);
+    if (stellen.some(s => s.length !== 1)) return null;
+    const treffer = stellen.map(s => s[0]);
+    if (treffer.some((t, i) => i > 0 && t.index < treffer[i - 1].index + treffer[i - 1][0].length)) return null;
+
+    const segmente = [], luecken = [];
+    let pos = 0;
+    treffer.forEach((t, i) => {
+      segmente.push({ typ: 'text', inhalt: text.slice(pos, t.index) });
+      const antworten = f.optionen.map(o => ({ text: o, korrekt: o === f.luecken[i].wert }));
+      segmente.push({ typ: 'auswahl', ident: `gap_${i}`, antworten });
+      luecken.push({ typ: 'auswahl', ident: `gap_${i}`, antworten });
+      pos = t.index + t[0].length;
+    });
+    segmente.push({ typ: 'text', inhalt: text.slice(pos) });
+    return { segmente, luecken };
   }
 
   function itemsZuQTI(items) {
@@ -2515,7 +2550,7 @@ ${feedbacks}
             <summary style="cursor:pointer;color:#7fd0ea;">ℹ️ Aufbau</summary>
             <div style="margin-top:4px;">
               Spalten: Titel, Fragetyp, Frage, Antworten, Punkte – optional Instruktion, Autor*in, Beschreibung.<br>
-              Richtige Antwort: „x“ in der Spalte ✓ direkt links neben der Antwort. Leere Punkte → 1 Punkt. Wahr/Falsch: zwei Antworten, eine mit „x“. Zuordnung: „Begriff [passt zu] Definition“. Auswahllücke: „Text: richtiger Wert“. Freitext: keine Antworten.<br>
+              Richtige Antwort: „x“ in der Spalte ✓ direkt links neben der Antwort. Leere Punkte → 1 Punkt. Wahr/Falsch: zwei Antworten, eine mit „x“. Zuordnung: „Begriff [passt zu] Definition“. Auswahllücke: „(1) ______“ im Fragetext, Antwort „(1) ______: richtiger Wert“. Freitext: keine Antworten.<br>
               Am einfachsten mit der Vorlage oben.
             </div>
           </details>

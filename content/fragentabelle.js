@@ -20,6 +20,8 @@
 // steht es anders (vor einer leeren Zelle, in einer Antwortspalte …), wird die Zeile gemeldet.
 // Punkte: leer → 1 Punkt (wird gemeldet). Zuordnung: „Begriff [passt zu] Definition“.
 // Lückentext (Auswahllücke): „Text: richtiger Wert“ — Auswahl = alle Werte der Frage.
+//   Steht der Text vor dem Doppelpunkt als Platzhalter im Fragetext („(1) ______“),
+//   setzt der QTI-Export die Auswahl direkt an diese Stelle im Satz.
 // Wahr/Falsch: genau zwei Antworten (Beschriftung frei, z. B. richtig/falsch), eine mit „x“.
 // Freitext: keine Antworten, nur Frage und Punkte.
 // Was nicht eindeutig ist, wird nicht geraten, sondern als Problem gemeldet.
@@ -488,9 +490,9 @@ const FragenTabelle = (() => {
         antworten: [a('Köln [passt zu] Nordrhein-Westfalen'), a('Mainz [passt zu] Rheinland-Pfalz'), a('Hannover [passt zu] Niedersachsen')],
         hinweis: 'je Antwort: Begriff [passt zu] Definition' },
       { titel: 'Beispiel Lückentext', beschreibung: '', autor: 'Name', typRoh: 'Lückentext', punkteRoh: '3',
-        frage: 'Wählen Sie für jede Stadt das Bundesland aus.', instruktion: '',
-        antworten: [a('Köln: Nordrhein-Westfalen'), a('Mainz: Rheinland-Pfalz'), a('Bonn: Nordrhein-Westfalen')],
-        hinweis: 'je Antwort: Text vor der Lücke: richtiger Wert – Auswahl = alle Werte der Frage' },
+        frage: 'Köln liegt in (1) ______, Mainz in (2) ______ und Bonn in (3) ______.', instruktion: '',
+        antworten: [a('(1) ______: Nordrhein-Westfalen'), a('(2) ______: Rheinland-Pfalz'), a('(3) ______: Nordrhein-Westfalen')],
+        hinweis: 'Lücke im Fragetext z. B. „(1) ______“, je Antwort: (1) ______: richtiger Wert – Auswahl = alle Werte der Frage' },
       { titel: 'Beispiel Freitext', beschreibung: '', autor: 'Name', typRoh: 'Freitext', punkteRoh: '5',
         frage: 'Erläutern Sie, warum Köln für den Handel im Mittelalter bedeutend war.', instruktion: '',
         antworten: [], hinweis: 'keine Antworten – wird manuell bewertet' }
